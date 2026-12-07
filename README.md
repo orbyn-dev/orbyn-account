@@ -14,7 +14,8 @@ Product-line setup and cross-repo architecture live in [orbyn-doc](https://githu
 - `src/features/account/`: OPAQUE authentication, device approval, two-factor, protection, and isolated email-callback pages (`/cancel-deletion`, `/delete-unused`).
 - `src/generated/`: wire types and WebAssembly crypto bindings generated from `orbyn-engine`. Do not edit by hand.
 - `scripts/`: contract/WASM sync scripts (`generate.mjs`, `wasm.mjs`, `binaryen.mjs`) and CSP header generator (`headers.mjs`).
-- `deploy/nginx.conf` & `Dockerfile`: unprivileged static nginx container build.
+- `deploy/nginx.conf`, `Dockerfile` & `compose.staging.yaml`: unprivileged static nginx container and standalone staging compose.
+- [docs/deployment.md](docs/deployment.md): build-time CSP headers, Docker Compose, Cloudflare deployment, and cutover runbook.
 
 ## Local development
 
@@ -31,6 +32,10 @@ The dev server runs on port `5174` (`http://localhost:5174`) and points to `VITE
 ```bash
 npm run check && npm test && npm run build
 ```
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md) for Docker / Docker Compose (`compose.staging.yaml`), Cloudflare Tunnel and Workers Static Assets setup, CSP header verification, and the cutover checklist from `orbyn-planner`.
 
 ## Licence
 

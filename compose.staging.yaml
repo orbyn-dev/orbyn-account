@@ -1,0 +1,43 @@
+# Standalone staging deployment for Orbyn Account (account-staging.orbyn.dev).
+# Copies .env.staging.example to .env.staging, then runs:
+#   docker compose -f compose.staging.yaml --env-file .env.staging up -d --build
+# To also run the optional Cloudflare Tunnel sidecar:
+#   docker compose -f compose.staging.yaml --env-file .env.staging --profile tunnel up -d --build
+name: orbyn-account-staging
+
+services:
+  account:
+    image: orbyn-account:staging
+    build:
+      context: .
+      args:
+        VITE_ENGINE_URL: ${VITE_ENGINE_URL:-https://api-staging.orbyn.dev}
+        GIT_SHA: ${ACCOUNT_GIT_SHA:-dev}
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${ACCOUNT_PORT:-18083}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  cloudflared:
+    profiles:
+      - tunnel
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+      TUNNEL_METRICS: 127.0.0.1:2000
+    depends_on:
+      account:
+        condition: service_healthy
