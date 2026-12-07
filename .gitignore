@@ -4,6 +4,9 @@ coverage/
 test-results/
 playwright-report/
 .env
+.env.local
+.env.staging
+.env.production
 *.log
 .DS_Store
 __pycache__/
