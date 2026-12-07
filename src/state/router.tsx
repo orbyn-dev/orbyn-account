@@ -168,16 +168,17 @@ export function useRouter(): Router {
   return router;
 }
 
-export function Link({ to, className, children, onClick, ...rest }: { to: string } & Omit<React.ComponentProps<"a">, "href">) {
+export function Link({ to, className, children, onClick, "aria-current": ariaCurrent, ...rest }: { to: string } & Omit<React.ComponentProps<"a">, "href">) {
   const { path, navigate } = useRouter();
   const current = path === to || (to === "/protection" && path === "/") || (to !== "/" && path.startsWith(`${to}/`));
-  const classes = [className, current ? "on" : ""].filter(Boolean).join(" ");
+  const hasOn = className?.split(/\s+/).includes("on") ?? false;
+  const classes = [className, current && !hasOn ? "on" : ""].filter(Boolean).join(" ");
   return (
     <a
       {...rest}
       href={to}
       className={classes}
-      aria-current={current ? "page" : undefined}
+      aria-current={ariaCurrent !== undefined ? ariaCurrent : current ? "page" : undefined}
       onClick={(event) => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
