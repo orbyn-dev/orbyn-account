@@ -5,7 +5,7 @@ import { DevicesManager } from "../account";
 export function DevicesPage() {
   return (
     <>
-      <PageHeader title="Devices" sub="Trusted devices and active sessions" />
+      <PageHeader title="Devices" />
       <div className="pad" style={{ maxWidth: "var(--sp-760)" }}>
         <DevicesManager />
       </div>

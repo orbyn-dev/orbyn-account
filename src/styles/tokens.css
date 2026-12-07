@@ -1,10 +1,9 @@
 /*
- * Orbyn Planner design tokens.
+ * Orbyn Account design tokens.
  *
- * Every value here is taken from the Planner Designs, Motion Designs and Components sources (Planner v14, Components v3). Nothing
- * else in web/src may hard-code a colour, font, font size, spacing or size length, radius, shadow, duration or easing: use these.
- * The values the JS needs (motion durations, the hour height, the phone breakpoint) are mirrored in tokens.ts, and a test keeps the
- * two files equal.
+ * Aligned with orbyn-designs/briefs/orbyn-house-rules.md (Pass 582). Nothing else in src/ may hard-code a colour, font,
+ * font size, spacing or size length, radius, shadow, duration or easing: use these. The values the JS needs (motion
+ * durations, phone breakpoint) are mirrored in tokens.ts.
  *
  * Ink for everything including selected, live and in-progress states; amber only when the person must act (due, overdue); red only for
  * failures and removals. A person's list and calendar colours (--c1..--c4) are content. Weights stay at 400 and 500.
@@ -23,7 +22,7 @@
   --btn: #111; --btnt: #fff;
   /* --amber: fills, dots, borders, icons and large text. --amber-text: every small amber text (5.62:1 on #fff, 5.20:1 on #f6f6f6). */
   --amber: #c2710a; --amber-text: #9a5705; --amber-bg: rgba(245,158,11,.07); --amber-line: rgba(217,119,6,.32);
-  --red: #d42a2a; --red-bg: rgba(239,68,68,.07);
+  --red: #c22020; --red-bg: rgba(239,68,68,.07);
   --green: #047857; --green-bg: rgba(16,185,129,.09); --blue: #1d4ed8; --blue-bg: rgba(59,130,246,.09);
   --amber-solid: #f59e0b; --green-solid: #10b981; --blue-solid: #3b82f6; --red-solid: #ef4444;
   --c1: #3b82f6; --c2: #16a34a; --c3: #a855f7; --c4: #f97316;

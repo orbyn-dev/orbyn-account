@@ -32,6 +32,10 @@ export function AccountPortal() {
   const { path } = useRouter();
   const email = auth?.session?.email ?? "";
   const [signingOut, setSigningOut] = useState(false);
+  const cleanPath = path.replace(/\/+$/, "") || "/";
+  const protectionActive = cleanPath === "/" || cleanPath === PROTECTION_PATH || cleanPath === TWO_FACTOR_PATH;
+  const devicesActive = cleanPath === DEVICES_PATH;
+  const deleteActive = cleanPath === DELETE_ACCOUNT_PATH;
   const { title, content } = pageFor(path);
 
   useEffect(() => {
@@ -49,30 +53,32 @@ export function AccountPortal() {
           </div>
         </div>
         <nav aria-label="Account pages" className="primary">
-          <Link to={PROTECTION_PATH} className="nav">
+          <Link to={PROTECTION_PATH} className={protectionActive ? "nav on" : "nav"} aria-current={protectionActive ? "page" : undefined}>
             <Icon name="shield" />
             <span className="lbl">Protection</span>
           </Link>
-          <Link to={DEVICES_PATH} className="nav">
+          <Link to={DEVICES_PATH} className={devicesActive ? "nav on" : "nav"} aria-current={devicesActive ? "page" : undefined}>
             <Icon name="laptop" />
             <span className="lbl">Devices</span>
           </Link>
-          <Link to={DELETE_ACCOUNT_PATH} className="nav">
+          <Link to={DELETE_ACCOUNT_PATH} className={deleteActive ? "nav on" : "nav"} aria-current={deleteActive ? "page" : undefined}>
             <Icon name="alert" />
             <span className="lbl">Delete account</span>
           </Link>
-          <button
-            type="button"
-            className="nav bottom"
-            disabled={signingOut}
-            onClick={() => {
-              setSigningOut(true);
-              void auth?.signOut({ keepDevice: true }).finally(() => setSigningOut(false));
-            }}
-          >
-            <Icon name="x" />
-            <span className="lbl">Sign out</span>
-          </button>
+          <div className="side-foot">
+            <button
+              type="button"
+              className="nav"
+              disabled={signingOut}
+              onClick={() => {
+                setSigningOut(true);
+                void auth?.signOut({ keepDevice: true }).finally(() => setSigningOut(false));
+              }}
+            >
+              <Icon name="x" />
+              <span className="lbl">Sign out</span>
+            </button>
+          </div>
         </nav>
       </aside>
       <main id="content" tabIndex={-1} className="sheet">

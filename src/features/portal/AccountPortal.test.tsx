@@ -108,9 +108,31 @@ describe("the Orbyn Account portal", () => {
     expect(screen.getByRole("button", { name: "Delete account…" })).toBeInTheDocument();
   });
 
-  it("Sign out signs this device out", async () => {
+  it("Sign out renders inside .side-foot and signs this device out", async () => {
     const services = await open("/protection");
-    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    const signOut = await screen.findByRole("button", { name: "Sign out" });
+    expect(signOut.closest(".side-foot")).not.toBeNull();
+    await userEvent.click(signOut);
     await waitFor(() => expect(services.tokens.getSession()).toBeNull());
+  });
+
+  it.each([
+    ["/protection", "Protection"],
+    ["/protection/two-factor", "Protection"],
+    ["/devices", "Devices"],
+    ["/delete-account", "Delete account"],
+  ] as const)("marks %s active on %s nav link with aria-current and .on", async (route, activeLabel) => {
+    await open(route);
+    const nav = await screen.findByRole("navigation", { name: "Account pages" });
+    for (const label of ["Protection", "Devices", "Delete account"]) {
+      const link = within(nav).getByRole("link", { name: label });
+      if (label === activeLabel) {
+        expect(link).toHaveAttribute("aria-current", "page");
+        expect(link).toHaveClass("on");
+      } else {
+        expect(link).not.toHaveAttribute("aria-current");
+        expect(link).not.toHaveClass("on");
+      }
+    }
   });
 });
