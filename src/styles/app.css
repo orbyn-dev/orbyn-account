@@ -1,5 +1,5 @@
 /*
- * Orbyn Planner visual layer, taken from the published screen designs. Every colour, font, size, spacing, radius, shadow and
+ * Orbyn Account visual layer, taken from the published screen designs. Every colour, font, size, spacing, radius, shadow and
  * motion value comes from tokens.css (imported first, in main.tsx); do not write a literal one here.
  * Ink for everything including selected, live and in-progress states; amber only when the
  * person must act (due, overdue); red only for failures and removals. A person's list and
@@ -1178,6 +1178,7 @@ button.pillx { border: 0; }
 .account-site .nav { height: var(--sp-28); border-radius: var(--r-6); white-space: nowrap; }
 .account-site .side-foot { margin-top: auto; border-top: var(--bw) solid var(--line); padding-top: var(--sp-6); }
 .account-site button.nav { border: 0; background: transparent; width: 100%; text-align: left; }
+.account-site button.nav:hover:not(:disabled) { background: var(--raise); }
 
 /* Two-factor sign-in on the account portal (Account Designs v72 ar-2fa-*). */
 .tf-card { gap: var(--sp-14); padding: var(--sp-18) var(--sp-20); align-items: stretch; }

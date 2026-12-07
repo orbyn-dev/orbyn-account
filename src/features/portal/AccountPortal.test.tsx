@@ -44,7 +44,10 @@ afterEach(() => cleanup());
 describe("the Orbyn Account portal", () => {
   it("/ defaults to Protection with sidebar links for Protection, Devices, Delete account, and Sign out", async () => {
     await open("/");
-    const nav = await screen.findByRole("navigation", { name: "Account pages" });
+    const aside = await screen.findByRole("complementary", { name: "Account" });
+    expect(aside).toHaveAttribute("data-pinned", "true");
+    expect(aside).toHaveAttribute("data-expanded", "true");
+    const nav = within(aside).getByRole("navigation", { name: "Account pages" });
     expect(within(nav).getByRole("link", { name: "Protection" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Devices" })).toHaveAttribute("href", "/devices");
     expect(within(nav).getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/delete-account");

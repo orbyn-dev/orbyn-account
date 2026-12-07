@@ -44,7 +44,7 @@ export function AccountPortal() {
 
   return (
     <div className="app account-site" style={{ ["--side-w" as string]: "var(--sp-224)" }}>
-      <aside className="side" aria-label="Account">
+      <aside className="side" aria-label="Account" data-pinned="true" data-expanded="true">
         <div className="acct-id">
           <span className="avatar" aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
           <div>
