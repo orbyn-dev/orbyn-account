@@ -472,7 +472,7 @@ function CantSignIn({ go }: { go: (s: AuthScreen) => void }) {
   );
 }
 
-/** The public pages: landing, sign up, sign in and "Can’t sign in?". Shown full page when signed out, or over the planner. */
+/** The public pages: landing, sign up, sign in and "Can’t sign in?". Shown full page when signed out, or as an overlay. */
 export function AuthScreens({ start }: { start: AuthScreen }) {
   const [screen, setScreen] = useState<AuthScreen>(start);
   return (

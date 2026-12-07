@@ -140,9 +140,9 @@ describe("who signed the last change", () => {
   });
 
   it("another device, or one the account doesn't list: Last change 3 Nov. with no device", async () => {
-    expect(await text({ id: "d2", listed: true, thisDevice: false })).toContain("Confirmed by your devices. Last change 3 Nov.Your planner");
+    expect(await text({ id: "d2", listed: true, thisDevice: false })).toContain("Confirmed by your devices. Last change 3 Nov.Your data");
     cleanup();
-    expect(await text({ id: "d9", listed: false, thisDevice: false })).toContain("Confirmed by your devices. Last change 3 Nov.Your planner");
+    expect(await text({ id: "d9", listed: false, thisDevice: false })).toContain("Confirmed by your devices. Last change 3 Nov.Your data");
   });
 
   it("a slow read: the text is read after the report has come back, not from the card as it first appears", async () => {
@@ -150,7 +150,7 @@ describe("who signed the last change", () => {
     render(<ProtectionSettings />);
     const early = (await card()).textContent!; // what the old way of reading saw when the machine was busy
     expect(early).not.toContain("Last change");
-    expect(await verifiedText()).toContain("Confirmed by your devices. Last change 3 Nov.Your planner");
+    expect(await verifiedText()).toContain("Confirmed by your devices. Last change 3 Nov.Your data");
   });
 
   it("never shows a device name the server sent: the report carries none, and so nothing names a device", async () => {
@@ -204,7 +204,7 @@ describe("the other cards", () => {
     read.mockResolvedValue(report({}));
     render(<ProtectionSettings />);
     expect(await card()).toHaveTextContent("Confirmed by your devices. Last change 3 Nov."); // another device signed it: no name, whatever the server calls it
-    expect(await card()).toHaveTextContent("Your planner is encrypted on your devices. Right now only your trusted devices hold your keys, and Orbyn holds no copy of them. Standard’s recovery copy, account recovery and server push and email reminders are Planned, and so is Advanced protection.");
+    expect(await card()).toHaveTextContent("Your data is encrypted on your devices. Right now only your trusted devices hold your keys, and Orbyn holds no copy of them. Standard’s recovery copy, account recovery and server push and email reminders are Planned, and so is Advanced protection.");
   });
 });
 

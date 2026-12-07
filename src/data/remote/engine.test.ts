@@ -15,7 +15,7 @@ describe("getHealth", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     await expect(getHealth()).resolves.toEqual(body);
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://localhost:8080/health");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8080/health");
   });
 
   it("rejects on an error status", async () => {

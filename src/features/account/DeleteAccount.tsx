@@ -172,7 +172,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void submit(e)} aria-label="Delete your Orbyn account" className="delete-form">
         <b className="card-title">Delete your Orbyn account?</b>
         <p className="t3">
-          Your account will be deleted on <b style={{ fontWeight: "var(--fw-medium)" }}>{day}, 7 days from now.</b> Until then everything keeps working, and you can cancel from Settings or from the email we send.
+          Your account will be deleted on <b style={{ fontWeight: "var(--fw-medium)" }}>{day}, 7 days from now.</b> Until then everything keeps working, and you can cancel from Delete account or from the email we send.
         </p>
         <div><AccountScope /></div>
         <p className="t3">

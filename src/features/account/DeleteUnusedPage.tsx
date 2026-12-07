@@ -10,7 +10,7 @@ const SUPPORT = "hello@orbyn.dev";
 
 /**
  * The landing page of the Start over link (Account Designs so-landing, so-done-released, so-done-not-released). Like the cancel-deletion
- * page it is isolated on purpose: no sign-in, no planner data, nothing from the accounts, stores or sync layers, and it renders before the app.
+ * page it is isolated on purpose: no sign-in, nothing from the accounts, stores or sync layers, and it renders before the app.
  * Opening the link changes nothing, because mail scanners open links: the account is deleted only when Delete this account is pressed,
  * and the engine checks again then that it is still empty. Which done screen shows comes from `invite_released` in the engine's answer.
  */
@@ -118,7 +118,7 @@ export function DeleteUnusedPage() {
         <div className="authcard keys-card start-over" role="status" aria-label="This account can’t be deleted this way">
           <Icon name="info" size={22} />
           <h1 className="keys-title">This account can’t be deleted this way</h1>
-          <span className="t2">Something has been stored in it, or a device now holds its keys. Nothing was deleted. To delete it, sign in and use Settings › Account › Delete account, or email {SUPPORT}.</span>
+          <span className="t2">Something has been stored in it, or a device now holds its keys. Nothing was deleted. To delete it, sign in and use Delete account at account.orbyn.dev, or email {SUPPORT}.</span>
           <div className="pv-stack">
             <a className="btn" href="/sign-in">Sign in</a>
             <button

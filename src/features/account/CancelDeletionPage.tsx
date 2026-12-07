@@ -6,7 +6,7 @@ import { Icon } from "../../ui/primitives/Icon";
 export const CANCEL_DELETION_PATH = "/cancel-deletion";
 
 /**
- * This page is isolated on purpose: it needs no sign-in and touches no planner data, so it renders before the app shell and the
+ * This page is isolated on purpose: it needs no sign-in and renders before the app shell and the
  * accounts layer (`main.tsx`), never starts the engine's module, and imports nothing from the accounts, stores or sync layers
  * (`CancelDeletionPage.test.tsx` checks that). It moves to account.orbyn.dev when that site ships.
  */

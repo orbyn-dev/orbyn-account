@@ -67,7 +67,7 @@ export function AccountPortal() {
             disabled={signingOut}
             onClick={() => {
               setSigningOut(true);
-              void auth?.signOut({ keepDevice: true });
+              void auth?.signOut({ keepDevice: true }).finally(() => setSigningOut(false));
             }}
           >
             <Icon name="x" />

@@ -34,7 +34,7 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
         {(state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
           <>
             <p className="t3">
-              {auth.session?.email} is already open on another device. Open Orbyn Planner there, go to Settings, Account and choose Approve for this device.
+              {auth.session?.email} is already open on another device. Open an Orbyn app or account.orbyn.dev there, go to Devices and choose Approve for this device.
             </p>
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
@@ -70,7 +70,7 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
           <>
             <p className="err" role="alert">{state.message}</p>
             {repair ? (
-              <button type="button" className="btn" onClick={onDone}>Back to the planner</button>
+              <button type="button" className="btn" onClick={onDone}>Back to account</button>
             ) : (
               <button type="button" className="btn" onClick={() => { setTyping(false); setTyped(""); controller.startAgain(); }}>Start again</button>
             )}

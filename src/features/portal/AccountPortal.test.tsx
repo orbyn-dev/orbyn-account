@@ -5,6 +5,7 @@ import { App } from "../../App";
 import { ClockProvider } from "../../state/clock";
 import { createMemoryKeyStore } from "../../data/account/keyStore";
 import { createAuthServices } from "../../state/services/auth";
+import { PROTECTION_GENESIS } from "../../testing/protectionFake";
 import { FakeAuthCrypto } from "../../testing/FakeAuthCrypto";
 import { createMockEngine, type MockEngine } from "../../testing/MockEngine";
 import { signedUp } from "../../testing/signedUp";
@@ -50,9 +51,40 @@ describe("the Orbyn Account portal", () => {
     expect(within(nav).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
     expect(screen.getByText(SAM.email.toLowerCase())).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Protection" })).toBeInTheDocument();
-    expect(screen.getAllByText("Standard protection").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Data protection")).toHaveLength(1);
     await waitFor(() => expect(screen.getByText(/^Off · ask for a code/)).toBeInTheDocument());
     expect(screen.getByRole("link", { name: "Set up" })).toHaveAttribute("href", "/protection/two-factor");
+  });
+
+  it("Review devices on /protection navigates to /devices", async () => {
+    window.history.replaceState(null, "", "/protection");
+    const services = createAuthServices({
+      fetch: engine.fetch,
+      baseUrl: "http://e.test",
+      keys: createMemoryKeyStore(),
+      crypto: () => crypto,
+      wrapSecret: async () => new Uint8Array(32).fill(4),
+      now: () => NOW.getTime(),
+    });
+    await signedUp(engine, services, SAM);
+    engine.accounts.get(SAM.email)!.protection = [
+      {
+        level: "standard",
+        seq: 1,
+        prev: PROTECTION_GENESIS,
+        signed_at: Math.floor(NOW.getTime() / 1000) as unknown as bigint,
+        signer_device_id: "d-untrusted",
+        signature: "sig",
+      },
+    ];
+    render(
+      <ClockProvider value={() => NOW}>
+        <App auth={services} />
+      </ClockProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Review devices" }));
+    expect(await screen.findByRole("heading", { name: "Devices" })).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/devices");
   });
 
   it("says two-factor is on, and offers to manage it", async () => {

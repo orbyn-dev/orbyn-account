@@ -5,7 +5,7 @@ import { configuredEngine } from "../lib/engine";
 /**
  * Loads the module and registers it, if this build has an engine to sign in to (VITE_ENGINE_URL).
  * A build without one never imports it. A browser that can't run WebAssembly leaves sign-in
- * unavailable, which the screens already say; the planner itself keeps working.
+ * unavailable, which the screens already say.
  */
 export async function ensureRealAuthCrypto(): Promise<void> {
   if (!import.meta.env.VITE_ENGINE_URL || !configuredEngine()) return;

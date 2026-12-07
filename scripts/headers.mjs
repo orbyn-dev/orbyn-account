@@ -1,8 +1,8 @@
 // Writes the nginx security headers for one build: node scripts/headers.mjs <index.html> <out>
 //
 // The policy allows the page's own files, the engine the build was made for
-// (VITE_ENGINE_URL) and nothing else. index.html holds a few inline scripts (the theme before the
-// first paint, the desktop splash); each is allowed by its hash, so no other inline script can run. The
+// (VITE_ENGINE_URL) and nothing else. index.html holds an inline script (the theme before the
+// first paint); it is allowed by its hash, so no other inline script can run. The
 // engine's WebAssembly module needs 'wasm-unsafe-eval', which does not allow eval().
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
