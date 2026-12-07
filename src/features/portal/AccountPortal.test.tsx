@@ -1,0 +1,84 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "../../App";
+import { ClockProvider } from "../../state/clock";
+import { createMemoryKeyStore } from "../../data/account/keyStore";
+import { createAuthServices } from "../../state/services/auth";
+import { FakeAuthCrypto } from "../../testing/FakeAuthCrypto";
+import { createMockEngine, type MockEngine } from "../../testing/MockEngine";
+import { signedUp } from "../../testing/signedUp";
+
+const NOW = new Date(2026, 10, 7, 10, 0);
+const crypto = new FakeAuthCrypto();
+const SAM = { name: "Sam", email: "sam@example.com", password: "correct horse battery" };
+let engine: MockEngine;
+
+async function open(path: string, options: { twoFactor?: boolean } = {}) {
+  window.history.replaceState(null, "", path);
+  const services = createAuthServices({
+    fetch: engine.fetch,
+    baseUrl: "http://e.test",
+    keys: createMemoryKeyStore(),
+    crypto: () => crypto,
+    wrapSecret: async () => new Uint8Array(32).fill(4),
+    now: () => NOW.getTime(),
+  });
+  await signedUp(engine, services, SAM);
+  if (options.twoFactor) engine.accounts.get(SAM.email)!.totp = { enabled: true, recovery: ["A"] };
+  render(
+    <ClockProvider value={() => NOW}>
+      <App auth={services} />
+    </ClockProvider>,
+  );
+  return services;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+  engine = createMockEngine(() => NOW.getTime());
+});
+afterEach(() => cleanup());
+
+describe("the Orbyn Account portal", () => {
+  it("/ defaults to Protection with sidebar links for Protection, Devices, Delete account, and Sign out", async () => {
+    await open("/");
+    const nav = await screen.findByRole("navigation", { name: "Account pages" });
+    expect(within(nav).getByRole("link", { name: "Protection" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Devices" })).toHaveAttribute("href", "/devices");
+    expect(within(nav).getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/delete-account");
+    expect(within(nav).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByText(SAM.email.toLowerCase())).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Protection" })).toBeInTheDocument();
+    expect(screen.getAllByText("Standard protection").length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.getByText(/^Off · ask for a code/)).toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Set up" })).toHaveAttribute("href", "/protection/two-factor");
+  });
+
+  it("says two-factor is on, and offers to manage it", async () => {
+    await open("/protection", { twoFactor: true });
+    expect(await screen.findByText("On · authenticator app")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage" })).toHaveAttribute("href", "/protection/two-factor");
+  });
+
+  it("/devices lists trusted devices and offers Add a device and Sign out everywhere", async () => {
+    await open("/devices");
+    expect(await screen.findByRole("heading", { name: "Devices" })).toBeInTheDocument();
+    const list = await screen.findByRole("list", { name: "Devices" });
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Add a device" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out everywhere" })).toBeInTheDocument();
+  });
+
+  it("/delete-account shows the Delete account flow", async () => {
+    await open("/delete-account");
+    expect(await screen.findByRole("heading", { name: "Delete account" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete account…" })).toBeInTheDocument();
+  });
+
+  it("Sign out signs this device out", async () => {
+    const services = await open("/protection");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(services.tokens.getSession()).toBeNull());
+  });
+});

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      /* Set the theme before the first paint so there is no flash. Keep in step with src/ui/theme.ts. */
+      (function () {
+        var t = null;
+        try {
+          t = localStorage.getItem("orbyn-account.theme");
+        } catch (e) {}
+        if (t !== "light" && t !== "dark" && t !== "dim") {
+          t = "light";
+          if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            var d = null;
+            try {
+              d = localStorage.getItem("orbyn-account.dark-theme");
+            } catch (e) {}
+            t = d === "dim" ? "dim" : "dark";
+          }
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      })();
+    </script>
+    <title>Orbyn Account</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
