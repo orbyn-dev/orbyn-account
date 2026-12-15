@@ -121,16 +121,16 @@ export function createAuthApi(options: AuthApiOptions) {
      * nothing about the account; the link is mailed only when the account is unused. 429 `too_many_attempts` for a flood from one network.
      */
     deleteUnusedRequest: (body: DeleteUnusedRequest) => call<unknown>("POST", "/v1/accounts/delete-unused", body),
-    registerStart: (body: RegisterStart) => call<RegisterStarted>("POST", "/v1/accounts/register/start", body),
+    registerStart: (body: RegisterStart) => call<RegisterStarted & { setup_version?: number }>("POST", "/v1/accounts/register/start", body),
     /** No account and no session yet: a sign-up waits for the code sent to the address. */
-    registerFinish: (body: RegisterFinish) => call<SignUpPending>("POST", "/v1/accounts/register/finish", body),
+    registerFinish: (body: RegisterFinish & { setup_version?: number }) => call<SignUpPending>("POST", "/v1/accounts/register/finish", body),
     /** The six-digit code from the email: creates the account with the signing-up device trusted, and answers its session. */
     emailVerify: (body: EmailVerify) => call<SessionCreated>("POST", "/v1/accounts/email/verify", body),
     /** A new code for a pending sign-up: three an hour, and the answer is the same whatever the id. */
     emailResend: (body: EmailResend) => call<void>("POST", "/v1/accounts/email/resend", body),
     /** `trusted_device` is the optional proof from a device already trusted on the account. */
-    loginStart: (body: LoginStart) => call<LoginStarted>("POST", "/v1/sessions/login/start", body),
-    loginFinish: (body: LoginFinish) => call<SessionCreated>("POST", "/v1/sessions/login/finish", body),
+    loginStart: (body: LoginStart & { rotation_request?: string }) => call<LoginStarted & { rotation?: { version: number; registration_response: string } }>("POST", "/v1/sessions/login/start", body),
+    loginFinish: (body: LoginFinish & { rotation?: { version: number; registration_upload: string; signature: string } }) => call<SessionCreated>("POST", "/v1/sessions/login/finish", body),
     /** The second step of a sign-in the engine answered `second_factor_required`: exactly one of a code and a recovery code. */
     loginSecondFactor: (body: SecondFactorLogin) => call<SessionCreated>("POST", "/v1/sessions/login/second-factor", body),
     /** Two-factor, from a trusted device that signs the request: a new secret, pending until confirmed. Shown once. */
