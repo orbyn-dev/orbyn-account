@@ -67,6 +67,11 @@ describe("Compute authorization", () => {
     window.history.replaceState(null, "", address().pathname + address().search);
     try {
       const services = createAuthServices({ keys: createMemoryKeyStore() });
+      vi.spyOn(services.api, "currentDevice").mockResolvedValue({
+        device: { id: "d", name: "Browser", platform: "web", state: "trusted", current: true,
+          signing_key: "s", agreement_key: "k", created_at: "2026-01-01T00:00:00Z", approved_by: null, approval_signature: null },
+        approval: null, totp_enabled: false, totp_pending: false,
+      });
       services.keys.holdInMemory();
       await services.keys.saveSyncState({ ...emptySyncState(), made: { zone: true } });
       await services.tokens.set({

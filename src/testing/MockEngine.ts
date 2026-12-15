@@ -493,6 +493,7 @@ export function createMockEngine(now: () => number = () => Date.now()) {
       device.state = "trusted"; // or, for a device approved again, stays so with the new approver and signature
       device.approved_by = a.approverId;
       device.approval_signature = a.signature;
+      device.approval_id = a.id;
       return json(200, view(device));
     }
 

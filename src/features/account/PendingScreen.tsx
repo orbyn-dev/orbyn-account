@@ -47,13 +47,13 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
   return (
     <main className="public-page" id="content" tabIndex={-1}>
       <div className="authcard" aria-label="Approve this device">
-        <h1 className="auth-title">{repair ? "Approve this device again" : "Approve this device"}</h1>
+        <h1 className="auth-title">{repair ? "Connect encrypted data" : "Approve this device"}</h1>
         {(state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
           <>
             <p className="t3">
               {repair
-                ? <>Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>
-                : <>Verify with an 8-digit email code below to approve this device right away, or open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>}
+                ? <>Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Connect encrypted data.</>
+                : <>Request an 8-digit email code below for account access, or open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>}
             </p>
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
@@ -96,7 +96,7 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
             )}
           </>
         )}
-        {repair && state.phase === "compare" && <p className="t3 small">A trusted device asked to approve this one again, because it no longer trusts it.</p>}
+        {repair && state.phase === "compare" && <p className="t3 small">Compare both devices before sharing encrypted data.</p>}
         <button type="button" className="link-btn quiet-link" onClick={() => void auth.signOut()}>Sign out</button>
       </div>
     </main>

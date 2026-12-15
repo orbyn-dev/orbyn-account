@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
 
-/** Verifying an 8-digit email code approves this device immediately; the link opens Devices in a trusted browser for peer verification. */
+/** Engine confirms account access after code verification; the link opens Devices in a trusted browser for peer verification. */
 export function EmailApproval() {
   const { services, session } = useAuth()!;
   const [sent, setSent] = useState<"code" | "link" | null>(null);
@@ -28,11 +28,22 @@ export function EmailApproval() {
     setError("");
     try {
       if (action === "verify") {
-        const result = await services.api.verifyApprovalEmail(code, controller.signal);
+        // Some servers only report email status. Even a lost response can follow a committed approval.
+        let failure: unknown;
+        try {
+          await services.api.verifyApprovalEmail(code, controller.signal);
+        } catch (error) {
+          failure = error;
+        }
+        if (!current() || !session) return;
+        const result = await services.api.currentDevice();
         if (!current()) return;
-        if (!result || typeof result.email !== "string" || !Number.isSafeInteger(result.trusted_devices) || result.trusted_devices < 0) throw new Error();
-        await services.tokens.update({ deviceState: "trusted" });
-        if (!current()) return;
+        if (result.device?.current && result.device.id === session.deviceId && result.device.state === "trusted") {
+          await services.tokens.update({ deviceState: "trusted" });
+          return;
+        }
+        if (failure) throw failure;
+        setError("Still waiting for approval. This server may require confirmation from another signed-in device.");
       } else {
         await services.api.sendApprovalEmail(action, controller.signal);
         if (!current()) return;
@@ -57,7 +68,7 @@ export function EmailApproval() {
   return (
     <section aria-label="Email approval" className="card">
       <h2>Approve by email</h2>
-      <p className="t3">Verify with an 8-digit code sent to your email to approve this device right away, or approve it from another trusted device.</p>
+      <p className="t3">Use an 8-digit email code for account access. To connect encrypted data, compare 6 digits with a trusted device.</p>
       <button className="btn" type="button" disabled={busy || seconds > 0} onClick={() => void submit("code")}>Email an 8-digit code</button>
       <button className="ghost" type="button" disabled={busy || seconds > 0} onClick={() => void submit("link")}>Email a link to Devices</button>
       {seconds > 0 && <p className="t3">Request another email in {seconds}s.</p>}
