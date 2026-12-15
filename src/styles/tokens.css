@@ -1,104 +1,266 @@
 /*
  * Orbyn Account design tokens.
  *
- * Aligned with orbyn-designs/briefs/orbyn-house-rules.md (Pass 582). Nothing else in src/ may hard-code a colour, font,
- * font size, spacing or size length, radius, shadow, duration or easing: use these. The values the JS needs (motion
- * durations, phone breakpoint) are mirrored in tokens.ts.
+ * Aligned with orbyn-designs/briefs/orbyn-house-rules.md (Pass 582) and Orbyn Engineering's
+ * web/src/styles/tokens.css: every shared role keeps the engineering name and value, so Account
+ * screens look the same across both apps. Roles engineering does not define stay account tokens
+ * and carry a gap comment. The values the JS needs (motion durations, phone breakpoint) are
+ * mirrored in tokens.ts and kept equal by src/styles/tokens.test.ts.
  *
- * Ink for everything including selected, live and in-progress states; amber only when the person must act (due, overdue); red only for
- * failures and removals. A person's list and calendar colours (--c1..--c4) are content. Weights stay at 400 and 500.
+ * Nothing else in src/ may hard-code a colour, font, font size, spacing or size length, radius,
+ * shadow, duration or easing: use these. Ink for everything including selected, live and
+ * in-progress states; amber only when the person must act (due, overdue); red only for failures
+ * and removals. A person's list and calendar colours (--c1..--c4) are content. Weights stay at
+ * 400 and 500.
  *
- * Not tokens, by necessity: @media breakpoints (a custom property cannot be used in a media query; 767px is PHONE_MAX_PX in tokens.ts),
- * and the percentages, unitless line heights and z-index layers that are layout rules and not design values.
+ * Not tokens, by necessity: @media breakpoints (a custom property cannot be used in a media
+ * query; 767px is PHONE_MAX_PX in tokens.ts), and the percentages, unitless line heights and
+ * z-index layers that are layout rules and not design values.
  */
 
-/* ---- Colour: light, dark and dim (the .app sets of the designs) ---- */
+/* ---- Colour: light, dark and dim (the .app sets of the designs) ----
+   Names and values follow Orbyn Engineering. --color-sidebar is the page-and-sidebar surface
+   Account has always used (#f6f6f6 light, #000 dark, #101010 dim); --color-surface the content
+   surface (sheets, cards, panels). */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f6f6f6; --main: #fff; --raise: rgba(0,0,0,.035); --sel: rgba(0,0,0,.065);
-  --line: rgba(0,0,0,.07); --line2: rgba(0,0,0,.12);
-  --t1: rgba(0,0,0,.92); --t2: rgba(0,0,0,.74); --t3: rgba(0,0,0,.56); --t4: rgba(0,0,0,.44);
-  --btn: #111; --btnt: #fff;
-  /* --amber: fills, dots, borders, icons and large text. --amber-text: every small amber text (5.62:1 on #fff, 5.20:1 on #f6f6f6). */
-  --amber: #c2710a; --amber-text: #9a5705; --amber-bg: rgba(245,158,11,.07); --amber-line: rgba(217,119,6,.32);
-  --red: #c22020; --red-bg: rgba(239,68,68,.07);
-  --green: #047857; --green-bg: rgba(16,185,129,.09); --blue: #1d4ed8; --blue-bg: rgba(59,130,246,.09);
-  --amber-solid: #f59e0b; --green-solid: #10b981; --blue-solid: #3b82f6; --red-solid: #ef4444;
-  --c1: #3b82f6; --c2: #16a34a; --c3: #a855f7; --c4: #f97316;
+  --color-sidebar: #f6f6f6;
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-sunken: rgb(0 0 0 / 3.5%);
+  --color-border: rgb(0 0 0 / 7%);
+  --color-divider: rgb(0 0 0 / 7%);
+  --color-borderStrong: rgb(0 0 0 / 12%);
+  --color-borderHover: rgb(0 0 0 / 22%);
+  --color-outline: rgb(0 0 0 / 9%);
+  --color-text: rgb(0 0 0 / 92%);
+  --color-textSoft: rgb(0 0 0 / 74%);
+  --color-muted: rgb(0 0 0 / 60%);
+  --color-faint: rgb(0 0 0 / 44%);
+  --color-primary: #111111;
+  --color-primaryHover: #2b2b2b;
+  --color-onAccent: #ffffff;
+  --color-focus: #111111;
+  --color-hover: rgb(0 0 0 / 3.5%);
+  --color-rowHover: rgb(0 0 0 / 3.5%);
+  --color-rowActive: rgb(0 0 0 / 6.5%);
+  --color-rowRing: transparent;
+  --color-chip: rgb(0 0 0 / 3.5%);
+  --color-chipText: rgb(0 0 0 / 74%);
+  --color-selected: rgb(0 0 0 / 6.5%);
+  --color-selectedText: rgb(0 0 0 / 92%);
+  --color-accentText: rgb(0 0 0 / 92%);
+  --color-message: rgb(0 0 0 / 3.5%);
+  --color-sendIdle: rgb(0 0 0 / 12%);
+  /* --color-warn: fills, dots, borders, icons and large text. --color-warnText: every small
+     amber text (contrast-checked in tokens.test.ts). */
+  --color-warn: #c2710a;
+  --color-warnText: #8f5004;
+  --color-warnSoft: rgb(245 158 11 / 7%);
+  --color-warnBorder: rgb(217 119 6 / 32%);
+  --color-danger: #c22020;
+  --color-onDanger: #ffffff;
+  --color-dangerSoft: rgb(239 68 68 / 7%);
+  --color-dangerBorder: rgb(220 38 38 / 25%);
+  --color-info: #525252;
+  --color-infoSoft: rgb(0 0 0 / 5%);
+  --color-success: #404040;
+  --color-backdrop: rgb(0 0 0 / 16%);
+  --color-shadow: rgb(0 0 0 / 14%);
+  --color-panelShadow: rgb(0 0 0 / 14%);
+  /* Status fills Account uses: green = done, blue = linked. */
+  --color-green: #046c4e;
+  --color-greenSoft: rgb(16 185 129 / 9%);
+  --color-blue: #1d4ed8;
+  --color-blueSoft: rgb(59 130 246 / 9%);
+  --color-amberSolid: #f59e0b;
+  --color-greenSolid: #10b981;
+  --color-blueSolid: #3b82f6;
+  --color-redSolid: #ef4444;
   /* The filled red button (.danger): white text on each fill, 5.04, 6.47 and 8.31 to 1. */
-  --danger-bg: #d42a2a; --danger-bg-hover: #b91c1c; --danger-bg-press: #991b1b;
-  --on-red: #fff;
-  --scrim: rgba(0,0,0,.16);
-  --sh-pop: 0 10px 30px rgba(0,0,0,.14), 0 0 0 1px var(--line2);
-  --sh-dialog: 0 16px 48px rgba(0,0,0,.18), 0 0 0 1px var(--line2);
+  --color-dangerFill: #d42a2a;
+  --color-dangerFillHover: #b91c1c;
+  --color-dangerFillPress: #991b1b;
+  --color-onDangerFill: #ffffff;
+  /* A person's list and calendar colours: content, not status. */
+  --c1: #3b82f6; --c2: #16a34a; --c3: #a855f7; --c4: #f97316;
+  /* Gap: engineering composes popover and dialog shadows from --color-shadow colours;
+     Account keeps its two full shadows, ring included. */
+  --sh-pop: 0 10px 30px rgb(0 0 0 / 14%), 0 0 0 1px var(--color-borderStrong);
+  --sh-dialog: 0 16px 48px rgb(0 0 0 / 18%), 0 0 0 1px var(--color-borderStrong);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #000; --main: #0a0a0a; --raise: rgba(255,255,255,.05); --sel: rgba(255,255,255,.085);
-  --line: rgba(255,255,255,.075); --line2: rgba(255,255,255,.14);
-  --t1: rgba(255,255,255,.94); --t2: rgba(255,255,255,.74); --t3: rgba(255,255,255,.56); --t4: rgba(255,255,255,.42);
-  --btn: #fff; --btnt: #000;
-  --amber: #fbbf24; --amber-text: #fbbf24; --amber-bg: rgba(245,158,11,.08); --amber-line: rgba(251,191,36,.3);
-  --red: #f05252; --red-bg: rgba(239,68,68,.1);
-  --green: #34d399; --green-bg: rgba(16,185,129,.12); --blue: #60a5fa; --blue-bg: rgba(59,130,246,.13);
+  --color-sidebar: #000000;
+  --color-background: #0a0a0a;
+  --color-surface: #0a0a0a;
+  --color-raised: #0a0a0a;
+  --color-sunken: rgb(255 255 255 / 5%);
+  --color-border: rgb(255 255 255 / 7.5%);
+  --color-divider: rgb(255 255 255 / 7.5%);
+  --color-borderStrong: rgb(255 255 255 / 14%);
+  --color-borderHover: rgb(255 255 255 / 22%);
+  --color-outline: rgb(255 255 255 / 12%);
+  --color-text: rgb(255 255 255 / 94%);
+  --color-textSoft: rgb(255 255 255 / 74%);
+  --color-muted: rgb(255 255 255 / 58%);
+  --color-faint: rgb(255 255 255 / 42%);
+  --color-primary: #ffffff;
+  --color-primaryHover: #e3e3e3;
+  --color-onAccent: #000000;
+  --color-focus: #ffffff;
+  --color-hover: rgb(255 255 255 / 5%);
+  --color-rowHover: rgb(255 255 255 / 5%);
+  --color-rowActive: rgb(255 255 255 / 8.5%);
+  --color-rowRing: transparent;
+  --color-chip: rgb(255 255 255 / 5%);
+  --color-chipText: rgb(255 255 255 / 74%);
+  --color-selected: rgb(255 255 255 / 8.5%);
+  --color-selectedText: rgb(255 255 255 / 94%);
+  --color-accentText: rgb(255 255 255 / 94%);
+  --color-message: rgb(255 255 255 / 5%);
+  --color-sendIdle: rgb(255 255 255 / 14%);
+  --color-warn: #fbbf24;
+  --color-warnText: #fbbf24;
+  --color-warnSoft: rgb(245 158 11 / 8%);
+  --color-warnBorder: rgb(251 191 36 / 30%);
+  --color-danger: #f05252;
+  --color-onDanger: #ffffff;
+  --color-dangerSoft: rgb(239 68 68 / 10%);
+  --color-dangerBorder: rgb(239 68 68 / 32%);
+  --color-info: #a3a3a3;
+  --color-infoSoft: rgb(255 255 255 / 6%);
+  --color-success: #c4c4c4;
+  --color-backdrop: rgb(0 0 0 / 50%);
+  --color-shadow: rgb(0 0 0 / 60%);
+  --color-panelShadow: rgb(0 0 0 / 55%);
+  --color-green: #34d399;
+  --color-greenSoft: rgb(16 185 129 / 12%);
+  --color-blue: #60a5fa;
+  --color-blueSoft: rgb(59 130 246 / 13%);
+  --color-amberSolid: #fbbf24;
+  --color-greenSolid: #34d399;
+  --color-blueSolid: #60a5fa;
+  --color-redSolid: #f05252;
+  --color-dangerFill: #dc2626;
+  --color-dangerFillHover: #c81e1e;
+  --color-dangerFillPress: #b91c1c;
+  --color-onDangerFill: #ffffff;
   --c1: #60a5fa; --c2: #4ade80; --c3: #c084fc; --c4: #fb923c;
-  --danger-bg: #dc2626; --danger-bg-hover: #c81e1e; --danger-bg-press: #b91c1c; /* white on each: 4.83, 5.74 and 6.47 to 1 */
-  --scrim: rgba(0,0,0,.5);
-  --sh-pop: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px var(--line2);
+  --sh-pop: 0 10px 30px rgb(0 0 0 / 60%), 0 0 0 1px var(--color-borderStrong);
 }
 :root[data-theme="dim"] {
   color-scheme: dark;
-  --bg: #101010; --main: #161616; --raise: rgba(255,255,255,.04); --sel: rgba(255,255,255,.08);
-  --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
-  --t1: rgba(255,255,255,.92); --t2: rgba(255,255,255,.78); --t3: rgba(255,255,255,.62); --t4: rgba(255,255,255,.48);
-  --btn: #f2f2f2; --btnt: #101010;
-  --amber: hsl(40 78% 63%); --amber-text: hsl(40 78% 63%); --amber-bg: hsl(40 72% 50% / .1); --amber-line: hsl(40 68% 54% / .32);
-  --red: hsl(4 82% 67%); --red-bg: hsl(4 72% 54% / .14);
-  --green: #6ee7b7; --green-bg: rgba(16,185,129,.12); --blue: #93c5fd; --blue-bg: rgba(59,130,246,.13);
+  --color-sidebar: #101010;
+  --color-background: #161616;
+  --color-surface: #161616;
+  --color-raised: #161616;
+  --color-sunken: rgb(255 255 255 / 4%);
+  --color-border: rgb(255 255 255 / 8%);
+  --color-divider: rgb(255 255 255 / 8%);
+  --color-borderStrong: rgb(255 255 255 / 14%);
+  --color-borderHover: rgb(255 255 255 / 24%);
+  --color-outline: rgb(255 255 255 / 12%);
+  --color-text: rgb(255 255 255 / 92%);
+  --color-textSoft: rgb(255 255 255 / 78%);
+  --color-muted: rgb(255 255 255 / 64%);
+  --color-faint: rgb(255 255 255 / 48%);
+  --color-primary: #f2f2f2;
+  --color-primaryHover: #dcdcdc;
+  --color-onAccent: #101010;
+  --color-focus: #f2f2f2;
+  --color-hover: rgb(255 255 255 / 4%);
+  --color-rowHover: rgb(255 255 255 / 4%);
+  --color-rowActive: rgb(255 255 255 / 8%);
+  --color-rowRing: transparent;
+  --color-chip: rgb(255 255 255 / 4%);
+  --color-chipText: rgb(255 255 255 / 78%);
+  --color-selected: rgb(255 255 255 / 8%);
+  --color-selectedText: rgb(255 255 255 / 92%);
+  --color-accentText: rgb(255 255 255 / 92%);
+  --color-message: rgb(255 255 255 / 4%);
+  --color-sendIdle: rgb(255 255 255 / 14%);
+  --color-warn: hsl(40 78% 63%);
+  --color-warnText: hsl(40 78% 63%);
+  --color-warnSoft: hsl(40 72% 50% / 10%);
+  --color-warnBorder: hsl(40 68% 54% / 32%);
+  --color-danger: hsl(4 82% 67%);
+  --color-onDanger: #ffffff;
+  --color-dangerSoft: hsl(4 72% 54% / 14%);
+  --color-dangerBorder: hsl(4 72% 60% / 34%);
+  --color-info: #a8a8a8;
+  --color-infoSoft: rgb(255 255 255 / 5%);
+  --color-success: #c4c4c4;
+  --color-backdrop: rgb(0 0 0 / 50%);
+  --color-shadow: rgb(0 0 0 / 60%);
+  --color-panelShadow: rgb(0 0 0 / 55%);
+  --color-green: #6ee7b7;
+  --color-greenSoft: rgb(16 185 129 / 12%);
+  --color-blue: #93c5fd;
+  --color-blueSoft: rgb(59 130 246 / 13%);
+  --color-amberSolid: hsl(40 78% 63%);
+  --color-greenSolid: #6ee7b7;
+  --color-blueSolid: #93c5fd;
+  --color-redSolid: hsl(4 82% 67%);
+  --color-dangerFill: #c93a33;
+  --color-dangerFillHover: #b8322b;
+  --color-dangerFillPress: #a82a24;
+  --color-onDangerFill: #ffffff;
   --c1: #60a5fa; --c2: #4ade80; --c3: #c084fc; --c4: #fb923c;
-  --danger-bg: #c93a33; --danger-bg-hover: #b8322b; --danger-bg-press: #a82a24; /* white on each: 5.08, 5.95 and 6.95 to 1 */
-  --scrim: rgba(0,0,0,.5);
-  --sh-pop: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px var(--line2);
+  --sh-pop: 0 10px 30px rgb(0 0 0 / 60%), 0 0 0 1px var(--color-borderStrong);
 }
 
-/* ---- Fonts ---- */
+/* ---- Fonts ----
+   Gap: engineering defines no weight, line-height or letter-spacing tokens; Account keeps its
+   own. The stacks match engineering exactly, fallback order included. */
 :root {
-  --sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --fw-regular: 400; --fw-medium: 500;
   /* The body text's line height (as `.sheet` sets it). */
   --lh-body: 1.45;
-  /* The text colour of everything that says Planned or Not available yet; the designer is defining its value for each theme. */
-  --planned-text: var(--t3);
+  /* The text colour of everything that says Planned or Not available yet. */
+  --planned-text: var(--color-muted);
   --ls-title: -.015em; --ls-heading: -.02em; --ls-code: .12em;
 }
 
-/* ---- A QR code is dark on light in every theme, because that is what scanners read ---- */
+/* ---- A QR code is dark on light in every theme, because that is what scanners read ----
+   Gap: engineering has no QR tokens. */
 :root { --qr-ink: #000; --qr-paper: #fff; }
 
-/* ---- Shadows and rings (box-shadow values the components use) ---- */
+/* ---- Shadows and rings (box-shadow values the components use) ----
+   Gap: engineering has shadow colour tokens (--color-shadow, --color-panelShadow, adopted above)
+   but no composite ring or shadow tokens; Account keeps its own. */
 :root {
-  --ring-1: 0 0 0 1px var(--line);
-  --ring-2: 0 0 0 1px var(--line2);
-  --ring-amber: inset 0 0 0 1px var(--amber-line);
-  --ring-sel: inset 0 0 0 1.5px var(--t1);
+  --ring-1: 0 0 0 1px var(--color-border);
+  --ring-2: 0 0 0 1px var(--color-borderStrong);
+  --ring-amber: inset 0 0 0 1px var(--color-warnBorder);
+  --ring-sel: inset 0 0 0 1.5px var(--color-text);
 }
 
-/* ---- Font sizes (px) ---- */
+/* ---- Font sizes (px) ----
+   Gap: engineering uses semantic --text-* names (micro, caption, meta, small, body, title,
+   heading, hero, nav, label, page, section, display, figure, kbd, lead, read, thread), a
+   different paradigm. Account keeps its numeric scale; values unchanged, so no drift. */
 :root {
   --fs-10-5: 10.5px; --fs-11: 11px; --fs-11-5: 11.5px; --fs-12: 12px; --fs-12-5: 12.5px; --fs-13: 13px; --fs-13-5: 13.5px; --fs-14: 14px; --fs-15: 15px; --fs-16: 16px; --fs-18: 18px; --fs-20: 20px; --fs-22: 22px; --fs-24: 24px; --fs-30: 30px;
 }
-/* ---- Radii ---- */
+/* ---- Radii ----
+   Gap: engineering defines --radius-xs/sm/md/lg/xl (4/6/8/12/16) plus exact px steps;
+   Account keeps its numeric scale, which covers every engineering step. Values unchanged. */
 :root {
   --r-2: 2px; --r-3: 3px; --r-4: 4px; --r-5: 5px; --r-6: 6px; --r-7: 7px; --r-8: 8px; --r-9: 9px; --r-10: 10px; --r-12: 12px; --r-14: 14px; --r-16: 16px; --r-22: 22px;
   --r-pill: 999px; --r-round: 50%;
 }
-/* ---- Border and outline widths ---- */
+/* ---- Border and outline widths ----
+   Gap: engineering defines no border-width tokens. */
 :root {
   --bw: 1px; --bw-1-5: 1.5px; --bw-1-6: 1.6px; --bw-2: 2px; --bw-3: 3px;
 }
-/* ---- Spacing and sizes (px): gaps, padding, margins, offsets, widths, heights ---- */
+/* ---- Spacing and sizes (px): gaps, padding, margins, offsets, widths, heights ----
+   Gap: engineering defines no spacing scale; Account keeps its own. Values unchanged. */
 :root {
   --sp-1: 1px; --sp-2: 2px; --sp-3: 3px; --sp-4: 4px; --sp-5: 5px; --sp-6: 6px;
   --sp-7: 7px; --sp-8: 8px; --sp-9: 9px; --sp-10: 10px; --sp-11: 11px; --sp-12: 12px;
@@ -115,19 +277,21 @@
   --hour: 52px;
 }
 
-/* ---- Motion (Motion Designs): durations, easings, and --k, the multiplier ----
-   --k is 1; adding the class "slow" to <html> makes it 4 (the designs' "Slow x4" review switch). Reduced motion is the media rule
-   below: no transforms, and only colour and opacity change, at --m-fast. Only transform, opacity and colour animate. */
+/* ---- Motion (Motion Designs): durations, easings, and --motion-k, the multiplier ----
+   --motion-k is 1; adding the class "slow" to <html> makes it 4 (the designs' "Slow x4" review
+   switch). Reduced motion is the media rule below: no transforms, and only colour and opacity
+   change, at --m-fast. Only transform, opacity and colour animate.
+   Gap: engineering has no spinner token; --spin is Account's. */
 :root {
-  --k: 1;
-  --m-fast: calc(150ms * var(--k)); --m-base: calc(200ms * var(--k)); --m-slow: calc(300ms * var(--k)); --m-page: calc(240ms * var(--k));
-  --m-fast-out: calc(105ms * var(--k)); --m-base-out: calc(140ms * var(--k)); --m-slow-out: calc(210ms * var(--k)); --m-page-out: calc(170ms * var(--k));
-  --m-wait: calc(400ms * var(--k)); --m-hover: calc(500ms * var(--k)); --m-stag: calc(60ms * var(--k));
+  --motion-k: 1;
+  --m-fast: calc(150ms * var(--motion-k)); --m-base: calc(200ms * var(--motion-k)); --m-slow: calc(300ms * var(--motion-k)); --m-page: calc(240ms * var(--motion-k));
+  --m-fast-out: calc(105ms * var(--motion-k)); --m-base-out: calc(140ms * var(--motion-k)); --m-slow-out: calc(210ms * var(--motion-k)); --m-page-out: calc(170ms * var(--motion-k));
+  --m-wait: calc(400ms * var(--motion-k)); --m-hover: calc(500ms * var(--motion-k)); --m-stag: calc(60ms * var(--motion-k));
   --m-out: cubic-bezier(.2, .8, .2, 1); --m-io: cubic-bezier(.4, 0, .2, 1);
   /* The loading spinner's turn, from the designs' .spin rule (not one of the 13 motion tokens). */
   --spin: .9s;
 }
-html.slow { --k: 4; }
+html.slow { --motion-k: 4; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-property: opacity, color, background-color, border-color, box-shadow, fill, stroke !important;

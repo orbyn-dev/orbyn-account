@@ -217,7 +217,7 @@ export function TwoFactorRow() {
   };
   return (
     <>
-      <div className="kv" style={{ height: "var(--sp-44)", borderTop: "var(--bw) solid var(--line)" }}>
+      <div className="kv" style={{ height: "var(--sp-44)", borderTop: "var(--bw) solid var(--color-border)" }}>
         <span>Two-factor</span>
         <b className="ctl">
           <span className="t3">{on === null ? "…" : on ? "On" : "Off"}</span>

@@ -3,7 +3,7 @@
  * test fails.
  */
 
-/** The motion durations, in milliseconds at the normal speed (--k is 1): `--m-fast` and the rest of tokens.css. */
+/** The motion durations, in milliseconds at the normal speed (--motion-k is 1): `--m-fast` and the rest of tokens.css. */
 export const MOTION_MS = {
   fast: 150,
   base: 200,
@@ -27,20 +27,20 @@ export const EASING = {
   io: "cubic-bezier(.4, 0, .2, 1)",
 } as const;
 
-/** What `--k` is under `html.slow`, the designs' "Slow ×4". */
+/** What `--motion-k` is under `html.slow`, the designs' "Slow ×4". */
 export const SLOW_FACTOR = 4;
 
-/** `--k` now: 1, or 4 while `html` has the class `slow`. */
+/** `--motion-k` now: 1, or 4 while `html` has the class `slow`. */
 export function motionFactor(): number {
   return typeof document !== "undefined" && document.documentElement.classList.contains("slow") ? SLOW_FACTOR : 1;
 }
 
-/** A motion duration in milliseconds as it is now (`--k` applied). */
+/** A motion duration in milliseconds as it is now (`--motion-k` applied). */
 export function motionMs(name: keyof typeof MOTION_MS): number {
   return MOTION_MS[name] * motionFactor();
 }
 
-/** The fills of the red button (`.danger`) per theme, with white text on each: `--danger-bg`, `--danger-bg-hover`, `--danger-bg-press`. */
+/** The fills of the red button (`.danger`) per theme, with white text on each: `--color-dangerFill`, `--color-dangerFillHover`, `--color-dangerFillPress`. */
 export const DANGER_FILL = {
   light: { bg: "#d42a2a", hover: "#b91c1c", press: "#991b1b" },
   dark: { bg: "#dc2626", hover: "#c81e1e", press: "#b91c1c" },

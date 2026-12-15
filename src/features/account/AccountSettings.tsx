@@ -325,7 +325,7 @@ export function DevicesManager({ onRemoved }: { onRemoved?: () => void } = {}) {
       )}
       <ul className="card" style={{ gap: 0, padding: "0 var(--sp-14)" }} aria-label="Devices">
         {(devices ?? []).map((d, i, all) => (
-          <li key={d.id} className="kv device-row" style={{ minHeight: "var(--sp-44)", borderBottom: i < all.length - 1 ? "var(--bw) solid var(--line)" : undefined }}>
+          <li key={d.id} className="kv device-row" style={{ minHeight: "var(--sp-44)", borderBottom: i < all.length - 1 ? "var(--bw) solid var(--color-border)" : undefined }}>
             <span>
               {d.name}
               {d.id === requested && !d.current && <strong className="amber-text"> · Device from this link. Check the device before continuing.</strong>}
