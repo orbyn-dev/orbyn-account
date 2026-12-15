@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { authCryptoAvailable, SIGN_IN_UNAVAILABLE } from "../../core/account/authCrypto";
 import { configuredEngine } from "../../lib/engine";
@@ -258,7 +258,8 @@ export function DevicesManager() {
   useEffect(() => signedOutEverywhere.set(false), []);
   const { session, services } = auth;
   const [devices, setDevices] = useState<Device[] | null>(null);
-  const [verified, setVerified] = useState<Set<string> | null>(null);
+  const [verified, setVerified] = useState<Set<string> | null>();
+  const request = useRef<symbol | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [approving, setApproving] = useState<Device | null>(null);
   const [removing, setRemoving] = useState<Device | null>(null);
@@ -267,26 +268,31 @@ export function DevicesManager() {
   const paused = useDeletionPaused();
   const { cancel: cancelDeletion, busy: cancelling } = useCancelDeletion();
 
-  const load = useCallback(
-    () =>
-      services.api.devices().then(
-        (list) => {
-          setDevices(list.devices);
-          setError(null);
-          if (session) void verifiedDevices(services, session, list).then(setVerified);
-        },
-        (e: unknown) => {
-          if (!(e instanceof ApiFailure && e.status === 401)) setError(describeError(e));
-        },
-      ),
-    [services, session],
-  );
+  const load = useCallback(() => {
+    const id = Symbol();
+    request.current = id;
+    return services.api.devices().then(async (list) => {
+      if (id !== request.current) return;
+      setVerified(undefined);
+      setError(null);
+      setDevices(list.devices);
+      if (session?.deviceState === "trusted") {
+        const result = await verifiedDevices(services, session, list);
+        if (id === request.current) setVerified(result);
+      }
+    }, (e: unknown) => {
+      if (id !== request.current) return;
+      setVerified(undefined);
+      if (!(e instanceof ApiFailure && e.status === 401)) setError(describeError(e));
+    });
+  }, [services, session]);
 
   useEffect(() => {
     void load();
+    return () => { request.current = null; };
   }, [load]);
 
-  const needsApproval = (d: Device) => session?.deviceState === "trusted" && !d.current && verified !== null && !verified.has(d.id);
+  const needsApproval = (d: Device) => session?.deviceState === "trusted" && !d.current && verified != null && !verified.has(d.id);
 
   return (
     <>
@@ -299,7 +305,14 @@ export function DevicesManager() {
           <span><button type="button" className="btn sm" disabled={cancelling} onClick={() => void cancelDeletion()}>Cancel deletion</button></span>
         </div>
       )}
-      {error && <p className="err" role="alert">{error}</p>}
+      {error && <p className="err" role="alert">{error} <button type="button" className="link-btn" onClick={() => void load()}>Retry</button></p>}
+      {verified === null && (
+        <div className="card" role="alert">
+          <span>We couldn’t verify the device list. Approval is unavailable until verification succeeds.</span>
+          <span className="t3">Try again or open Devices in the trusted browser profile you used to sign up.</span>
+          <span><button type="button" className="btn sm" onClick={() => void load()}>Retry verification</button></span>
+        </div>
+      )}
       <ul className="card" style={{ gap: 0, padding: "0 var(--sp-14)" }} aria-label="Devices">
         {(devices ?? []).map((d, i, all) => (
           <li key={d.id} className="kv device-row" style={{ minHeight: "var(--sp-44)", borderBottom: i < all.length - 1 ? "var(--bw) solid var(--line)" : undefined }}>
