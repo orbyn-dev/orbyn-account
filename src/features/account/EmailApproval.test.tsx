@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -150,4 +150,106 @@ it("offers encrypted data connection for an enrolled peer without a signature", 
   render(<App auth={a.services} />);
   expect(await screen.findByRole("button", { name: /Connect encrypted data with/ })).toBeEnabled();
   expect(counts.sign).toBe(0);
+});
+
+const v1 = { version: 1, email_code: "approve", email_link: true, signed_pairing: true };
+
+async function withCapabilities(capabilities: unknown) {
+  const rig = await createRig();
+  for (const { services } of [rig.a, rig.d]) {
+    const current = services.api.currentDevice;
+    vi.spyOn(services.api, "currentDevice").mockImplementation(async () => ({ ...await current(), capabilities }));
+  }
+  return rig;
+}
+
+it.each([
+  ["unknown", { ...v1, version: 2 }],
+  ["malformed", { ...v1, signed_pairing: "true" }],
+  ["unavailable", { ...v1, email_code: "unavailable", email_link: false, signed_pairing: false }],
+])("offers no unconfirmed actions with %s capabilities", async (_, capabilities) => {
+  const { d } = await withCapabilities(capabilities);
+  render(<App auth={d.services} />);
+  expect(await screen.findByText(/no direct approval option/)).toBeVisible();
+  expect(screen.queryByText("Email an 8-digit code")).toBeNull();
+  expect(screen.queryByText("Email a link to Devices")).toBeNull();
+  expect(screen.queryByText(/Waiting for a trusted device/)).toBeNull();
+  expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+});
+
+it("keeps a status-only code separate from approval and hides unsupported links", async () => {
+  const { d } = await withCapabilities({ ...v1, email_code: "status_only", email_link: false });
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 5 });
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email an 8-digit code"));
+  expect(screen.queryByText("Email a link to Devices")).toBeNull();
+  expect(screen.queryByText("Verify and approve")).toBeNull();
+  await userEvent.type(screen.getByLabelText("8-digit email code"), "01234567");
+  await userEvent.click(screen.getByRole("button", { name: "Check account status" }));
+  expect(await screen.findByText(/Still waiting for approval/)).toBeVisible();
+  expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+});
+
+it.each([
+  [400, "invalid_email_code", /incorrect or expired/],
+  [410, "expired", /This code expired/],
+] as const)("keeps typed digits during status retry and explains a %i code error", async (status, code, message) => {
+  vi.stubEnv("VITE_DEVICE_RECOVERY", "true");
+  try {
+    const { d } = await withCapabilities(v1);
+    vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+    const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockRejectedValue(new ApiFailure(code, status, "expired"));
+    render(<App auth={d.services} />);
+    await userEvent.click(await screen.findByText("Email an 8-digit code"));
+    const input = screen.getByLabelText("8-digit email code");
+    await userEvent.type(input, "01234567");
+    await userEvent.click(screen.getByText("Check device status"));
+    expect(input).toHaveValue("01234567");
+    expect(verify).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText("Verify and approve"));
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("does not offer signed connections when the server disables pairing", async () => {
+  const { a } = await withCapabilities({ ...v1, signed_pairing: false });
+  window.history.replaceState(null, "", "/devices");
+  render(<App auth={a.services} />);
+  expect(await screen.findByText("Waiting for approval")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /^Approve / })).toBeNull();
+  expect(screen.queryByText("Add a device")).toBeNull();
+});
+
+it("stops offering email actions when the device session is revoked", async () => {
+  const { d, engine } = await withCapabilities(v1);
+  render(<App auth={d.services} />);
+  expect(await screen.findByText("Email an 8-digit code")).toBeVisible();
+  expect(screen.queryByText("Check device status")).toBeNull();
+  engine.sessions.delete(d.session.token);
+  await screen.findByRole("button", { name: /Sign in/i });
+  expect(d.services.tokens.getSession()).toBeNull();
+  expect(screen.queryByText("Email an 8-digit code")).toBeNull();
+});
+
+it("accepts slow capability reads and forgets a disabled pairing dialog", async () => {
+  const { a } = await createRig();
+  const current = a.services.api.currentDevice;
+  let enabled = true;
+  vi.spyOn(a.services.api, "currentDevice").mockImplementation(async () => {
+    await new Promise((resolve) => setTimeout(resolve, a.services.poll.maxMs * 2));
+    return { ...await current(), capabilities: { ...v1, signed_pairing: enabled } };
+  });
+  window.history.replaceState(null, "", "/devices");
+  render(<App auth={a.services} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Add a device" }));
+  expect(await screen.findByRole("dialog")).toBeVisible();
+  enabled = false;
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  enabled = true;
+  expect(await screen.findByRole("button", { name: "Add a device" })).toBeEnabled();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

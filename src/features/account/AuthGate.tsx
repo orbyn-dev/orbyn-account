@@ -1,3 +1,5 @@
+import { deviceActions } from "../../core/account/deviceActions";
+import { PairingAvailable } from "./PairingAvailable";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "../../state/account";
 import { accountCheck, deletedAccount } from "../../data/account/deletedAccount";
@@ -18,6 +20,7 @@ import { CryptoProblem } from "./CryptoProblem";
 function useIncomingApproval() {
   const auth = useAuth();
   const session = auth?.session;
+  const [pairingSession, setPairingSession] = useState<typeof session>(null);
   const [incoming, setIncoming] = useState<{ session: typeof session; id: string } | null>(null);
   const id = incoming && incoming.session === session ? incoming.id : null;
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -28,14 +31,21 @@ function useIncomingApproval() {
     if (!active || !services || !session) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
-    let request = 0;
+    const lifetime = new AbortController();
+    let busy = false;
+    let queued = false;
     const ask = () => {
-      const attempt = ++request;
+      if (busy) {
+        queued = true;
+        return;
+      }
+      busy = true;
       clearTimeout(timer);
-      void services.api.currentDevice().then((current) => {
-        if (!live || request !== attempt || services.tokens.getSession() !== session) return;
+      void services.api.currentDevice(lifetime.signal).then((current) => {
+        if (!live || services.tokens.getSession() !== session) return;
         if (current?.device?.current !== true || current.device.id !== session.deviceId ||
             (current.device.state !== "pending" && current.device.state !== "trusted")) {
+          setPairingSession(null);
           setIncoming(null);
           setAccepted(null);
           return;
@@ -44,12 +54,23 @@ function useIncomingApproval() {
           void services.tokens.update({ deviceState: "pending" });
           return;
         }
+        if (!deviceActions(current).pairing) {
+          setPairingSession(null);
+          setIncoming(null);
+          setAccepted(null);
+          return;
+        }
+        setPairingSession(session);
         // Preserve an active comparison until its controller checks the signed receipt.
         if (accepted !== null && accepted === id) return;
         const approval = current.approval;
         setIncoming(approval?.device_id === session.deviceId ? { session, id: approval.id } : null);
-      }, () => undefined);
-      timer = setTimeout(ask, services.poll.maxMs);
+      }, () => undefined).finally(() => {
+        busy = false;
+        if (!live || services.tokens.getSession() !== session) return;
+        timer = setTimeout(ask, queued ? 0 : services.poll.maxMs);
+        queued = false;
+      });
     };
     ask();
     window.addEventListener("online", ask);
@@ -57,6 +78,7 @@ function useIncomingApproval() {
     document.addEventListener("visibilitychange", ask);
     return () => {
       live = false;
+      lifetime.abort();
       clearTimeout(timer);
       window.removeEventListener("online", ask);
       window.removeEventListener("pageshow", ask);
@@ -65,6 +87,7 @@ function useIncomingApproval() {
   }, [active, services, session, accepted, id]);
   const hidden = id !== null && dismissed.includes(id);
   return {
+    pairing: !!session && pairingSession === session,
     id: hidden ? null : id,
     accepted: accepted !== null && accepted === id,
     accept: () => setAccepted(id),
@@ -147,7 +170,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return (
     <>
       <div hidden={auth.overlay !== null} style={auth.overlay ? undefined : { display: "contents" }}>
-        {children}
+        <PairingAvailable.Provider value={incoming.pairing}>{children}</PairingAvailable.Provider>
       </div>
       {auth.overlay && <AuthScreens start={auth.overlay} />}
       {auth.status === "signedIn" && <DeletionWatcher />}

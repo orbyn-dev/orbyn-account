@@ -1,3 +1,4 @@
+import { deviceActions, type DeviceActions } from "../../core/account/deviceActions";
 import { ApiFailure } from "../../core/account/errors";
 import { resendKeysAfterApproval } from "./resendKeys";
 import type { ApproverPairing, DevicePairing } from "../../core/account/authCrypto";
@@ -311,6 +312,12 @@ export class DeviceController extends Controller<DeviceState> {
   /** Approvals this attempt gave up on; a new attempt waits for a different one. */
   private dead = new Set<string>();
   private running = false;
+  private readonly lifetime = new AbortController();
+
+  override dispose(): void {
+    this.lifetime.abort();
+    super.dispose();
+  }
   private budget = 0;
   /** This tab ran `finishApproval`: the engine pinned the approver here. */
   private finished = false;
@@ -324,6 +331,7 @@ export class DeviceController extends Controller<DeviceState> {
     services: AuthServices,
     session: StoredSession,
     private readonly repair = false,
+    private readonly reportActions?: (actions: DeviceActions) => void,
   ) {
     super({ phase: "waiting" }, services, session);
   }
@@ -333,6 +341,10 @@ export class DeviceController extends Controller<DeviceState> {
     this.pairing = null;
     pairing?.free();
   }
+
+  checkAgain = (): void => {
+    if (!this.inactive) this.nudge();
+  };
 
   /** Polls until trusted, closed or disposed. Safe to call again after "Start again". */
   async run(): Promise<void> {
@@ -362,18 +374,29 @@ export class DeviceController extends Controller<DeviceState> {
     if (this.inactive || this.state.phase === "closed" || this.state.phase === "trusted") return true;
     let current;
     try {
-      current = await this.services.api.currentDevice();
+      current = await this.services.api.currentDevice(this.lifetime.signal);
     } catch (e) {
       if (e instanceof ApiFailure && e.status === 401) return true; // signed out already
       return false; // try again next time
     }
     if (this.inactive) return true;
-    if (!current.device?.current || current.device.id !== this.session.deviceId) return false;
+    if (current?.device?.current !== true || current.device.id !== this.session.deviceId ||
+        (current.device.state !== "pending" && current.device.state !== "trusted")) {
+      await this.close("failed", false);
+      return true;
+    }
+    const actions = deviceActions(current);
+    this.reportActions?.(actions);
     // The server saying "trusted" ends the wait only where there is nothing left to finish here: a
     // tab that joined an approval must run `finishApproval` itself (it pins the approver), unless it did.
     if (current.device.state === "trusted" && !this.repair && (!this.pairing || this.finished)) {
       await this.services.tokens.update({ deviceState: "trusted" });
       this.set({ phase: "trusted" });
+      return true;
+    }
+    if (!actions.pairing) {
+      if (!this.repair && !this.approvalId) return false;
+      await this.close("closed", false);
       return true;
     }
     const view = current.approval && !this.dead.has(current.approval.id) ? current.approval : null;
@@ -440,7 +463,7 @@ export class DeviceController extends Controller<DeviceState> {
         // A lost POST response is ambiguous. Read the signed receipt without replaying the code.
         const device = await this.services.api.submitCode(view.id, { code }).catch(async (error: unknown) => {
           if (this.disposed || this.services.tokens.getSession() !== this.session) throw error;
-          const result = await this.services.api.currentDevice();
+          const result = await this.services.api.currentDevice(this.lifetime.signal);
           if (result.device.approval_id !== view.id) throw error;
           return result.device;
         });

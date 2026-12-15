@@ -1,3 +1,4 @@
+import { PairingAvailable } from "./PairingAvailable";
 import { RequestedDevice } from "./ApprovalLink";
 import { useContext, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiFailure } from "../../core/account/errors";
@@ -256,6 +257,7 @@ function EngineNotice() {
 /** Trusted devices management, pending sign-in approval, device removal, and sign out everywhere. */
 export function DevicesManager() {
   const requested = useContext(RequestedDevice);
+  const pairing = useContext(PairingAvailable);
   const auth = useAuth()!;
   useEffect(() => signedOutEverywhere.set(false), []);
   const { session, services } = auth;
@@ -266,6 +268,9 @@ export function DevicesManager() {
   const [approving, setApproving] = useState<Device | null>(null);
   const [removing, setRemoving] = useState<Device | null>(null);
   const [adding, setAdding] = useState(false);
+  // A later capability change must never restart a previous approval.
+  if (!pairing && approving) setApproving(null);
+  if (!pairing && adding) setAdding(false);
   const [everywhere, setEverywhere] = useState<"confirm" | "blocked" | null>(null);
   const paused = useDeletionPaused();
   const { cancel: cancelDeletion, busy: cancelling } = useCancelDeletion();
@@ -294,7 +299,7 @@ export function DevicesManager() {
     return () => { request.current = null; };
   }, [load]);
 
-  const needsApproval = (d: Device) => session?.deviceState === "trusted" && !d.current && verified != null && !verified.has(d.id);
+  const needsApproval = (d: Device) => pairing && session?.deviceState === "trusted" && !d.current && verified != null && !verified.has(d.id);
 
   return (
     <>
@@ -323,7 +328,7 @@ export function DevicesManager() {
           <li key={d.id} className="kv device-row" style={{ minHeight: "var(--sp-44)", borderBottom: i < all.length - 1 ? "var(--bw) solid var(--line)" : undefined }}>
             <span>
               {d.name}
-              {d.id === requested && !d.current && <strong className="amber-text"> · Device from this link. Check the device and compare both screens before confirming.</strong>}
+              {d.id === requested && !d.current && <strong className="amber-text"> · Device from this link. Check the device before continuing.</strong>}
               {d.current && <span className="t3"> · this device</span>}
             </span>
             <b className="ctl">
@@ -365,10 +370,10 @@ export function DevicesManager() {
       </ul>
       <div className="account-actions">
         <button type="button" className="ghost" onClick={() => void load()}>Refresh</button>
-        <button type="button" className="ghost" disabled={paused} title={paused ? PAUSED_HINT : undefined} onClick={() => setAdding(true)}>
+        {pairing && <button type="button" className="ghost" disabled={paused} title={paused ? PAUSED_HINT : undefined} onClick={() => setAdding(true)}>
           <Icon name="plus" small />
           Add a device
-        </button>
+        </button>}
       </div>
 
       <div className="bh"><b>Sessions</b><span></span></div>
@@ -400,7 +405,7 @@ export function DevicesManager() {
           }}
         />
       )}
-      {approving && (
+      {pairing && approving && (
         <ApproveDialog
           device={approving}
           onClose={() => setApproving(null)}
@@ -420,7 +425,7 @@ export function DevicesManager() {
           }}
         />
       )}
-      {adding && <AddDeviceDialog onClose={() => setAdding(false)} />}
+      {pairing && adding && <AddDeviceDialog onClose={() => setAdding(false)} />}
     </>
   );
 }

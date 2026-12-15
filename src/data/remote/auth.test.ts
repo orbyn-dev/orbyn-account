@@ -160,3 +160,20 @@ describe("the account status check", () => {
     }
   });
 });
+
+it("bounds a stalled current-device read even when a screen supplies its own signal", async () => {
+  const timeout = new AbortController();
+  const spy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+  try {
+    const hung = api((_url, request) => new Promise<Response>((_resolve, reject) =>
+      request.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")))));
+    const screen = new AbortController();
+    const result = hung.client.currentDevice(screen.signal);
+    expect(spy).toHaveBeenCalledWith(15_000);
+    timeout.abort();
+    await expect(result).rejects.toMatchObject({ code: "network" });
+    expect(screen.signal.aborted).toBe(false);
+  } finally {
+    spy.mockRestore();
+  }
+});
