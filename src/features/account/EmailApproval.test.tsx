@@ -1,3 +1,4 @@
+import type { DeviceCapabilities } from "../../generated/DeviceCapabilities";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
@@ -152,13 +153,16 @@ it("offers encrypted data connection for an enrolled peer without a signature", 
   expect(counts.sign).toBe(0);
 });
 
-const v1 = { version: 1, email_code: "approve", email_link: true, signed_pairing: true };
+const v1 = { version: 1, email_code: "approve", email_link: true, signed_pairing: true } satisfies DeviceCapabilities;
 
 async function withCapabilities(capabilities: unknown) {
   const rig = await createRig();
   for (const { services } of [rig.a, rig.d]) {
     const current = services.api.currentDevice;
-    vi.spyOn(services.api, "currentDevice").mockImplementation(async () => ({ ...await current(), capabilities }));
+    // Simulate untrusted wire data, including malformed and future capability versions.
+    vi.spyOn(services.api, "currentDevice").mockImplementation(async () => ({
+      ...await current(), capabilities: capabilities as DeviceCapabilities,
+    }));
   }
   return rig;
 }

@@ -164,6 +164,28 @@ describe("the engine's saved state", () => {
     expect(code(() => engine.verifyDevices({ nope: true } as unknown as DeviceList))).toBe("invalid_json");
   });
 
+  it("verifies a list containing a Compute peer and signs its removal without granting key trust", () => {
+    const keys = crypto.deviceKeys.create();
+    const peer = crypto.deviceKeys.create();
+    const engine = crypto.engine.create(keys, ACCOUNT, DEVICE);
+    const me: Device = {
+      id: DEVICE, name: "Browser", platform: "web", state: "trusted", current: true,
+      signing_key: keys.signingKey(), agreement_key: keys.agreementKey(),
+      created_at: "2026-11-07T10:00:00Z", approved_by: null, approval_signature: null,
+    };
+    const compute: Device = {
+      ...me, id: "00000000-0000-4000-8000-0000000000b1", name: "Build Mac", app: "compute",
+      platform: "macos", current: false, signing_key: peer.signingKey(), agreement_key: peer.agreementKey(),
+    };
+    expect(engine.verifyDevices({ devices: [me, compute], removals: [] })).toEqual([DEVICE]);
+    const removal = engine.signRemoval(compute);
+    expect(removal.sequence).toBe(1);
+    expect(decodeBytes(removal.signature)).toHaveLength(64);
+    const pending = engine.startApproval(compute, 1_794_000_000);
+    expect(pending.createRequest.device_id).toBe(compute.id);
+    pending.free();
+  });
+
   it("a fresh engine trusts only itself, and counts removals only from devices it trusts", () => {
     const keys = crypto.deviceKeys.create();
     const engine = crypto.engine.create(keys, ACCOUNT, DEVICE);

@@ -41,6 +41,7 @@ export const syncengine_applyChangesFrom: (a: number, b: number, c: number, d: n
 export const syncengine_buildUpload: (a: number, b: number, c: number, d: number) => void;
 export const syncengine_checkZones: (a: number, b: number, c: number, d: number) => void;
 export const syncengine_confirmApproval: (a: number, b: number, c: number, d: number, e: number) => void;
+export const syncengine_confirmServiceKeyFirstUse: (a: number) => void;
 export const syncengine_create: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
 export const syncengine_createZoneKey: (a: number, b: number, c: number, d: number) => void;
 export const syncengine_delete: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
