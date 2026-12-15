@@ -9,6 +9,7 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
   const canCode = actions.code !== "unavailable";
   const { services, session } = useAuth()!;
   const [sent, setSent] = useState<"code" | "link" | null>(null);
+  const [reference, setReference] = useState<{ value: string; expiresAt: number }>();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -18,6 +19,20 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
   useEffect(() => { if (error) errorLine.current?.focus(); }, [error]);
 
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (!reference) return;
+    const expire = () => {
+      if (Date.now() >= reference.expiresAt) setReference(undefined);
+    };
+    const timer = window.setTimeout(() => setReference(undefined), reference.expiresAt - Date.now());
+    window.addEventListener("pageshow", expire);
+    document.addEventListener("visibilitychange", expire);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", expire);
+      document.removeEventListener("visibilitychange", expire);
+    };
+  }, [reference]);
   useEffect(() => {
     if (seconds <= 0) return;
     const timer = window.setTimeout(() => setSeconds(seconds - 1), 1000);
@@ -50,8 +65,11 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
         if (failure) throw failure;
         setError("Still waiting for approval. This server may require confirmation from another signed-in device.");
       } else {
-        await services.api.sendApprovalEmail(action, controller.signal);
+        setReference(undefined);
+        const expiresAt = Date.now() + 15 * 60_000;
+        const nextReference = await services.api.sendApprovalEmail(action, controller.signal);
         if (!current()) return;
+        if (nextReference && Date.now() < expiresAt) setReference({ value: nextReference, expiresAt });
         setSent(action);
         setSeconds(60);
       }
@@ -89,6 +107,9 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
           <p className="t3">Enter the eight digits sent to {session?.email}. The code expires in 10 minutes.</p>
           <button className="btn" disabled={busy || code.length !== 8}>{statusOnly ? "Check account status" : "Verify and approve"}</button>
         </form>
+      )}
+      {reference && (sent === "link" ? actions.link : canCode) && (
+        <p className="t3" role="status">If the email doesn’t arrive, share this reference with Orbyn Support only. Never share your code or email link. <code style={{ overflowWrap: "anywhere" }}>{reference.value}</code></p>
       )}
       {error && <p role="alert" className="err" tabIndex={-1} ref={errorLine}>{error}</p>}
     </section>

@@ -32,7 +32,7 @@ it("posts both methods and the code with the session, keeping credentials out of
 
 it("approves the device and enters the account after verifying the 8-digit email code", async () => {
   const { d, counts } = await createRig();
-  const send = vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  const send = vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(undefined);
   const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockImplementation(async () => {
     d.device.state = "trusted";
     return { email: d.session.email, trusted_devices: 3 };
@@ -68,7 +68,7 @@ it("respects cooldown and hides server error details", async () => {
 
 it("ignores a late verification after a session change", async () => {
   const { d } = await createRig();
-  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(undefined);
   type Summary = { email: string; trusted_devices: number };
   let resolve!: (value: Summary) => void;
   const reply = new Promise<Summary>((done) => { resolve = done; });
@@ -108,7 +108,7 @@ it("explains missing requests and untrusted profiles", async () => {
 
 it("keeps a legacy status-only email response pending", async () => {
   const { d } = await createRig();
-  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(undefined);
   vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 3 });
   render(<App auth={d.services} />);
   await userEvent.click(await screen.findByText("Email an 8-digit code"));
@@ -120,7 +120,7 @@ it("keeps a legacy status-only email response pending", async () => {
 
 it("recovers a lost email response from the current device without replay", async () => {
   const { d } = await createRig();
-  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(undefined);
   const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockImplementation(async () => {
     d.device.state = "trusted";
     throw new Error("lost");
@@ -183,7 +183,7 @@ it.each([
 
 it("keeps a status-only code separate from approval and hides unsupported links", async () => {
   const { d } = await withCapabilities({ ...v1, email_code: "status_only", email_link: false });
-  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(undefined);
   vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 5 });
   render(<App auth={d.services} />);
   await userEvent.click(await screen.findByText("Email an 8-digit code"));
@@ -202,7 +202,7 @@ it.each([
   vi.stubEnv("VITE_DEVICE_RECOVERY", "true");
   try {
     const { d } = await withCapabilities(v1);
-    vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+    vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(undefined);
     const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockRejectedValue(new ApiFailure(code, status, "expired"));
     render(<App auth={d.services} />);
     await userEvent.click(await screen.findByText("Email an 8-digit code"));
@@ -257,4 +257,64 @@ it("accepts slow capability reads and forgets a disabled pairing dialog", async 
   enabled = true;
   expect(await screen.findByRole("button", { name: "Add a device" })).toBeEnabled();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+const reference = "0123456789abcdefghijABCDEFGHIJ-_";
+
+it.each(["code", "link"] as const)("only displays the current %s email reference while pending", async (method) => {
+  const { d } = await createRig();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue(reference);
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText(method === "code" ? "Email an 8-digit code" : "Email a link to Devices"));
+  expect(await screen.findByText(reference)).toBeVisible();
+  expect(screen.getByText(/Never share your code/)).toBeVisible();
+  expect(JSON.stringify(d.services.tokens.getSession())).not.toContain(reference);
+  expect(window.location.href).not.toContain(reference);
+  await act(async () => { await d.services.tokens.set({ ...d.session, expiresAt: "2031-01-01T00:00:00Z" }); });
+  expect(screen.queryByText(reference)).toBeNull();
+});
+
+it("drops a late support reference from an earlier session", async () => {
+  const { d } = await createRig();
+  let finish!: (value: string) => void;
+  const reply = new Promise<string>((resolve) => { finish = resolve; });
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockReturnValue(reply);
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email an 8-digit code"));
+  await act(async () => {
+    await d.services.tokens.set({ ...d.session, expiresAt: "2031-01-01T00:00:00Z" });
+    finish(reference);
+  });
+  expect(screen.queryByText(reference)).toBeNull();
+  expect(screen.queryByText("Check your email")).toBeNull();
+});
+
+it("reads only Engine’s optional 32-character base64url reference from a 204 response", async () => {
+  for (const value of [reference, undefined, "a".repeat(31), "a".repeat(33), "a".repeat(31) + "+", "a".repeat(31) + "="]) {
+    const headers = new Headers();
+    if (value) headers.set("x-orbyn-support-reference", value);
+    const api = createAuthApi({ fetch: async () => new Response(null, { status: 204, headers }), token: () => "fixture", onUnauthorized: vi.fn() });
+    await expect(api.sendApprovalEmail("code", new AbortController().signal)).resolves.toBe(value === reference ? reference : undefined);
+  }
+});
+
+it("clears a previous reference on resend and expires the replacement after 15 minutes", async () => {
+  const { d } = await createRig();
+  const replacement = "b".repeat(32);
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValueOnce(reference).mockResolvedValueOnce(replacement);
+  render(<App auth={d.services} />);
+  const button = await screen.findByText("Email an 8-digit code");
+  vi.useFakeTimers();
+  try {
+    await act(async () => { button.click(); });
+    expect(screen.getByText(reference)).toBeVisible();
+    for (let i = 0; i < 60; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(async () => { button.click(); });
+    expect(screen.queryByText(reference)).toBeNull();
+    expect(screen.getByText(replacement)).toBeVisible();
+    await act(() => vi.advanceTimersByTimeAsync(15 * 60_000));
+    expect(screen.queryByText(replacement)).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });

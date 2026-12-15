@@ -72,7 +72,7 @@ export function createAuthApi(options: AuthApiOptions) {
    * (a wrong code, a signature the engine wouldn't take), not about the session, so they don't end it. Only the three two-factor
    * calls say so; on any other call every 401 ends the session.
    */
-  async function call<T>(method: string, path: string, body?: unknown, authed = false, keepSession = false, signal?: AbortSignal): Promise<T> {
+  async function call<T>(method: string, path: string, body?: unknown, authed = false, keepSession = false, signal?: AbortSignal, readSuccess?: (response: Response) => T): Promise<T> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["content-type"] = "application/json";
     const token = options.token();
@@ -90,6 +90,10 @@ export function createAuthApi(options: AuthApiOptions) {
       });
     } catch {
       throw new ApiFailure("network", 0, plainMessage("network"));
+    }
+    if (response.ok && readSuccess) {
+      if (signal?.aborted || token !== options.token()) throw new ApiFailure("network", 0, plainMessage("network"));
+      return readSuccess(response);
     }
     if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
 
@@ -180,7 +184,10 @@ export function createAuthApi(options: AuthApiOptions) {
     /** Ends every session, this one too; a trusted device only, from a sign-in of the last ten minutes (401 `reauthentication_required` otherwise: about the request, so the session stays), and refused 409 `deletion_scheduled` while a deletion waits. */
     signOutEverywhere: () => call<void>("DELETE", "/v1/sessions", undefined, true, true),
     sendApprovalEmail: (method: "link" | "code", signal: AbortSignal) =>
-      call<void>("POST", "/v1/devices/approval-email", { method }, true, false, signal),
+      call("POST", "/v1/devices/approval-email", { method }, true, false, signal, (response) => {
+        const reference = response.headers.get("x-orbyn-support-reference");
+        return response.status === 204 && reference && /^[A-Za-z0-9_-]{32}$/.test(reference) ? reference : undefined;
+      }),
     verifyApprovalEmail: (code: string, signal: AbortSignal) =>
       call<{ email: string; trusted_devices: number }>("POST", "/v1/devices/approval-email/verify", { code }, true, false, signal),
     devices: () => call<DeviceList>("GET", "/v1/devices", undefined, true),
