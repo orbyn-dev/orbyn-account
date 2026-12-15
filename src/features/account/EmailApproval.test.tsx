@@ -29,25 +29,27 @@ it("posts both methods and the code with the session, keeping credentials out of
   });
 });
 
-it("shows only session-bound status and keeps the device pending", async () => {
+it("approves the device and enters the account after verifying the 8-digit email code", async () => {
   const { d, counts } = await createRig();
   const send = vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
   const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 3 });
   render(<App auth={d.services} />);
+  expect(screen.queryByText(/Neither approves/i)).toBeNull();
   await userEvent.click(await screen.findByText("Email an 8-digit code"));
   expect(send).toHaveBeenCalledWith("code", expect.any(AbortSignal));
   expect(screen.getByText("Email a link to Devices")).toBeDisabled();
   const input = screen.getByLabelText("8-digit email code");
   await userEvent.type(input, "012345");
-  expect(screen.getByText("Check account status")).toBeDisabled();
+  expect(screen.getByText("Verify and approve")).toBeDisabled();
   await userEvent.type(input, "67");
-  await userEvent.click(screen.getByText("Check account status"));
+  expect(screen.getByText("Verify and approve")).toBeEnabled();
+  await userEvent.click(screen.getByText("Verify and approve"));
   expect(verify).toHaveBeenCalledWith("01234567", expect.any(AbortSignal));
-  expect(await screen.findByText(/Trusted devices: 3/)).toBeVisible();
-  expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+  expect(await screen.findByRole("navigation", { name: "Account pages" })).toBeVisible();
+  expect(d.services.tokens.getSession()?.deviceState).toBe("trusted");
+  expect(screen.queryByRole("heading", { name: "Approve this device" })).toBeNull();
+  expect(screen.queryByText(/Neither approves|still needs approval/i)).toBeNull();
   expect(counts.sign).toBe(0);
-  await userEvent.click(screen.getByText("Sign out"));
-  expect(screen.queryByText(/Trusted devices: 3/)).toBeNull();
 });
 
 it("respects cooldown and hides server error details", async () => {
@@ -60,7 +62,7 @@ it("respects cooldown and hides server error details", async () => {
   expect(screen.queryByText("sensitive")).toBeNull();
 });
 
-it("ignores a late status after a session change", async () => {
+it("ignores a late verification after a session change", async () => {
   const { d } = await createRig();
   vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
   type Summary = { email: string; trusted_devices: number };
@@ -70,12 +72,13 @@ it("ignores a late status after a session change", async () => {
   render(<App auth={d.services} />);
   await userEvent.click(await screen.findByText("Email an 8-digit code"));
   await userEvent.type(screen.getByLabelText("8-digit email code"), "01234567");
-  await userEvent.click(screen.getByText("Check account status"));
+  await userEvent.click(screen.getByText("Verify and approve"));
   await act(async () => {
-    await d.services.tokens.set({ ...d.session, token: "replacement" });
+    await d.services.tokens.set({ ...d.session, expiresAt: "2031-01-01T00:00:00Z" });
     resolve({ email: d.session.email, trusted_devices: 7 });
   });
-  expect(screen.queryByText(/Trusted devices: 7/)).toBeNull();
+  expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+  expect(screen.getByRole("heading", { name: "Approve this device" })).toBeVisible();
 });
 
 it("opens Devices for manual review and never signs from the email link", async () => {

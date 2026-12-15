@@ -51,7 +51,9 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
         {(state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
           <>
             <p className="t3">
-              {!repair && "This browser can’t approve devices yet. "}Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.
+              {repair
+                ? <>Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>
+                : <>Verify with an 8-digit email code below to approve this device right away, or open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>}
             </p>
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
