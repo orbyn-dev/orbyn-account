@@ -82,6 +82,9 @@ export function createAuthApi(options: AuthApiOptions) {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? Number(v) : v)),
+        ...(path === "/v1/oauth/authorize" ? {
+          credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "strict-origin",
+        } as const : {}),
         signal,
       });
     } catch {
@@ -106,6 +109,11 @@ export function createAuthApi(options: AuthApiOptions) {
   }
 
   return {
+    authorizeCompute: (redirect: string, challenge: string) =>
+      call<{ code: string; expires_in: number }>("POST", "/v1/oauth/authorize", {
+        response_type: "code", client_id: "compute-web", redirect_uri: redirect,
+        code_challenge: challenge, code_challenge_method: "S256", scope: "compute:read",
+      }, true, false, AbortSignal.timeout(15_000)),
     /** Whether an invite code could be used to sign up now. Spends nothing and records nothing: 204, or `invite_invalid`, or 429 `too_many_attempts` after ten failures an hour. */
     inviteCheck: (body: InviteCheck) => call<void>("POST", "/v1/invites/check", body),
     /**

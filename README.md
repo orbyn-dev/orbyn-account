@@ -27,6 +27,22 @@ npm run dev
 
 The dev server runs on port `5174` (`http://localhost:5174`) and points to `VITE_ENGINE_URL` (`http://127.0.0.1:8080` by default in `.env.example`).
 
+## Hosted sign-in for the Compute dashboard
+
+Choose **Sign in with Orbyn** in the Compute web dashboard. Account opens in the same tab at `/sign-in`. It restores the existing Account session when available or uses the normal OPAQUE sign-in, including any required second factor and device approval. Only a trusted device can authorize access. Check the displayed account and destination before choosing **Continue to Compute**. Cancel returns to Compute without issuing a code.
+
+Account requests a one-use code from Engine and returns it in the registered destination’s fragment with the original state. Compute removes the fragment and exchanges the code with its S256 PKCE verifier. The Account session and device keys stay in Account. Compute holds a separate read-only grant in memory for at most 15 minutes. Reloading requires a new sign-in. Disconnecting in Compute revokes that grant without signing out of Account.
+
+Use the matching row for all three services. The redirect must include the trailing slash.
+
+| Account origin | `VITE_ENGINE_URL` | Engine `ORBYN_COMPUTE_WEB_REDIRECT_URI` |
+| --- | --- | --- |
+| `http://127.0.0.1:5174` | `http://127.0.0.1:8080` | `http://127.0.0.1:19090/` |
+| `https://account-staging.orbyn.dev` | `https://api-staging.orbyn.dev` | `https://compute-staging.orbyn.dev/` |
+| `https://account.orbyn.dev` | `https://api.orbyn.dev` | `https://compute.orbyn.dev/` |
+
+For loopback tests, use the IP literals above and Engine’s staging environment. Set Engine’s `ORBYN_ACCOUNT_URL` to the matching Account origin and include both browser origins in `ORBYN_ALLOWED_ORIGINS`. Configure the authenticated private listener for Hub session checks. Never expose that listener through the public tunnel.
+
 ## Checks
 
 ```bash
