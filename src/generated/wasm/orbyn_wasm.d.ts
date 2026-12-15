@@ -178,6 +178,13 @@ export class SyncEngine {
      */
     confirmApproval(session: ApproverSession, devices_json: string): string;
     /**
+     * After `restore` from a snapshot made before snapshots kept the service key, `verifyServiceKey`
+     * refuses with `held_key_unknown` unless it is given `known_key`. A host that has no key to
+     * give (this account never had one verified) says so with this call, once, and the next
+     * check is the first use, trusted and kept. It is never implied.
+     */
+    confirmServiceKeyFirstUse(): void;
+    /**
      * Makes the zone's first key; returns its id.
      */
     createZoneKey(zone: string): string;
@@ -193,9 +200,11 @@ export class SyncEngine {
     /**
      * A `PutKeyEnvelopes` sealing every key of the zone to each device of
      * `devices_json` (a `DeviceList`) this device verifies, other than itself.
-     * When the engine holds a service key it verified with `verifyServiceKey`,
-     * every key is also sealed to that key for the escrow; with none verified
-     * the device envelopes are unchanged and `service_envelopes` is absent.
+     * When the engine holds a service key it verified with `verifyServiceKey`
+     * **and** the newest protection setting it verified says Standard, every key
+     * is also sealed to that key for the escrow; otherwise (no key, Advanced, a
+     * setting it cannot vouch for, or none) the device envelopes are unchanged
+     * and `service_envelopes` is absent.
      */
     envelopesFor(zone: string, devices_json: string): string;
     /**
@@ -268,7 +277,9 @@ export class SyncEngine {
      * The `NewServiceEnvelope`s of every key of the zone, for the pairs `GET
      * /v1/keychain/service-missing` lists: each key sealed to the account's
      * service key this engine verified with `verifyServiceKey`. With nothing
-     * verified it throws `service_key_not_verified` instead of sealing.
+     * verified it throws `service_key_not_verified` instead of sealing, and unless the
+     * newest setting this device verified says Standard it throws
+     * `protection_not_standard`.
      */
     serviceEnvelopesFor(zone: string): string;
     /**
@@ -440,6 +451,7 @@ export interface InitOutput {
     readonly syncengine_buildUpload: (a: number, b: number, c: number, d: number) => void;
     readonly syncengine_checkZones: (a: number, b: number, c: number, d: number) => void;
     readonly syncengine_confirmApproval: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly syncengine_confirmServiceKeyFirstUse: (a: number) => void;
     readonly syncengine_create: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly syncengine_createZoneKey: (a: number, b: number, c: number, d: number) => void;
     readonly syncengine_delete: (a: number, b: number, c: number, d: number, e: number, f: number) => void;

@@ -1,7 +1,7 @@
 import type { CurrentDevice } from "../../generated/CurrentDevice";
 
-// Engine's optional v1 extension postdates the pinned WASM bindings. It describes
-// available actions only. Enrollment always comes from the matching device row.
+// Older Engines omit capabilities. Validate the version and shape at runtime before
+// offering actions. Enrollment always comes from the matching device row.
 export type DeviceActions = {
   code: "legacy" | "approve" | "status_only" | "unavailable";
   link: boolean;

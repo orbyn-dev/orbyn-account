@@ -1,22 +1,8 @@
-export interface Grant {
-  id: string;
-  client_id: string;
-  origin: string;
-  scope: string;
-  expires_at: string;
-  device_id: string;
-}
-export interface AccountSession {
-  id: string;
-  device_id: string;
-  current: boolean;
-  last_seen_at: string;
-  expires_at: string;
-}
-export interface AccountAccess {
-  grants: Grant[];
-  sessions: AccountSession[];
-}
+import type { AccountAccess } from "../../generated/AccountAccess";
+import type { AccountGrant as Grant } from "../../generated/AccountGrant";
+import type { AccountSession } from "../../generated/AccountSession";
+
+export type { AccountAccess, Grant };
 
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
