@@ -1,3 +1,4 @@
+import { AccountHeader } from "./ui/AccountHeader";
 import { ApprovalLink } from "./features/account/ApprovalLink";
 import { AuthProvider } from "./state/account";
 import { RouterProvider } from "./state/router";
@@ -12,15 +13,21 @@ export function App({ auth }: { auth: AuthServices | null }) {
   const url = new URL(window.location.href);
   const authorize = url.pathname === "/sign-in" && url.searchParams.has("client_id");
   if (authorize && (window.top !== window || !computeRequest(url, configuredEngine()))) {
-    return <main className="public-page"><p role="alert">This sign-in request is invalid. Start again from Orbyn Compute.</p></main>;
+    return <div className="account-journey">
+      <AccountHeader />
+      <main className="public-page"><p role="alert">This sign-in request is invalid. Start again from Orbyn Compute.</p></main>
+    </div>;
   }
   return (
     <RouterProvider>
       <UiProvider>
         <AuthProvider services={auth}>
-          <ApprovalLink><AuthGate>
-            {authorize ? <ComputeConsent /> : <AccountPortal />}
-          </AuthGate></ApprovalLink>
+          <div className="account-journey">
+            <AccountHeader />
+            <ApprovalLink>
+              <AuthGate>{authorize ? <ComputeConsent /> : <AccountPortal />}</AuthGate>
+            </ApprovalLink>
+          </div>
         </AuthProvider>
       </UiProvider>
     </RouterProvider>

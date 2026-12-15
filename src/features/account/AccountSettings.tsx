@@ -88,7 +88,7 @@ export function ApproveDialog({ device, onClose, onDone }: { device: Device; onC
       )}
       {state.phase === "done" && (
         <>
-          <p className="t3 small" role="status">{device.name} is trusted.</p>
+          <p className="t3 small" role="status">{device.name} is paired. Check encrypted data in each app.</p>
           <div className="dialog-actions">
             <button type="button" className="btn" onClick={onDone}>Done</button>
           </div>
@@ -255,7 +255,7 @@ function EngineNotice() {
 }
 
 /** Trusted devices management, pending sign-in approval, device removal, and sign out everywhere. */
-export function DevicesManager() {
+export function DevicesManager({ onRemoved }: { onRemoved?: () => void } = {}) {
   const requested = useContext(RequestedDevice);
   const pairing = useContext(PairingAvailable);
   const auth = useAuth()!;
@@ -421,6 +421,7 @@ export function DevicesManager() {
           onClose={() => setRemoving(null)}
           onDone={() => {
             setRemoving(null);
+            onRemoved?.();
             void load();
           }}
         />

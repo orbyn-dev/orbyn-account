@@ -1,5 +1,5 @@
 // @vitest-environment-options {"url":"https://account.orbyn.dev/"}
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../App";
 import { AuthProvider } from "../../state/account";
@@ -8,9 +8,11 @@ import { createAuthServices } from "../../state/services/auth";
 import { createMockEngine, MOCK_TOTP_CODE } from "../../testing/MockEngine";
 import { FakeAuthCrypto } from "../../testing/FakeAuthCrypto";
 import { signedUp } from "../../testing/signedUp";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAuthApi } from "../../data/remote/auth";
 import { ComputeConsent, computeRequest } from "./ComputeConsent";
+
+afterEach(cleanup);
 
 const redirect = "https://compute.orbyn.dev/";
 const engine = "https://api.orbyn.dev";

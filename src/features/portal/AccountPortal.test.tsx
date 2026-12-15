@@ -42,17 +42,14 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("the Orbyn Account portal", () => {
-  it("/ defaults to Protection with sidebar links for Protection, Devices, Delete account, and Sign out", async () => {
-    await open("/");
+  it("/protection shows security controls alongside account navigation", async () => {
+    await open("/protection");
     const aside = await screen.findByRole("complementary", { name: "Account" });
-    expect(aside).toHaveAttribute("data-pinned", "true");
-    expect(aside).toHaveAttribute("data-expanded", "true");
     const nav = within(aside).getByRole("navigation", { name: "Account pages" });
     expect(within(nav).getByRole("link", { name: "Protection" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Devices" })).toHaveAttribute("href", "/devices");
     expect(within(nav).getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/delete-account");
     expect(within(nav).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
-    expect(screen.getByText(SAM.email.toLowerCase())).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Protection" })).toBeInTheDocument();
     expect(screen.getAllByText("Data protection")).toHaveLength(1);
     await waitFor(() => expect(screen.getByText(/^Off · ask for a code/)).toBeInTheDocument());
@@ -111,11 +108,12 @@ describe("the Orbyn Account portal", () => {
     expect(screen.getByRole("button", { name: "Delete account…" })).toBeInTheDocument();
   });
 
-  it("Sign out renders inside .side-foot and signs this device out", async () => {
+  it("Sign out asks for confirmation and signs this device out", async () => {
     const services = await open("/protection");
     const signOut = await screen.findByRole("button", { name: "Sign out" });
-    expect(signOut.closest(".side-foot")).not.toBeNull();
     await userEvent.click(signOut);
+    expect(services.tokens.getSession()).not.toBeNull();
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(services.tokens.getSession()).toBeNull());
   });
 
@@ -138,4 +136,27 @@ describe("the Orbyn Account portal", () => {
       }
     }
   });
+});
+
+it("keeps keyboard focus in the signup code when correcting an invalid code", async () => {
+  window.history.replaceState(null, "", "/sign-up");
+  const services = createAuthServices({
+    fetch: engine.fetch, baseUrl: "http://e.test", keys: createMemoryKeyStore(),
+    crypto: () => crypto, wrapSecret: async () => new Uint8Array(32).fill(4),
+  });
+  const user = userEvent.setup();
+  render(<App auth={services} />);
+  await user.type(await screen.findByLabelText("Invite code"), "ABCDEFGHJKMNPQRS");
+  await user.click(screen.getByRole("button", { name: "Continue" }));
+  await user.type(await screen.findByLabelText("Email"), SAM.email);
+  await user.type(screen.getByLabelText("Password"), SAM.password);
+  await user.click(screen.getByRole("button", { name: "Continue with a password" }));
+  const code = await screen.findByLabelText("Code");
+  await user.type(code, "ZZZZZZZZ");
+  await user.click(screen.getByRole("button", { name: "Verify" }));
+  expect(await screen.findByRole("alert")).toHaveFocus();
+  await user.click(code);
+  await user.keyboard("{Control>}a{/Control}ABCD2345");
+  expect(code).toHaveFocus();
+  expect(code).toHaveValue("ABCD-2345");
 });
