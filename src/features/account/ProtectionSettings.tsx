@@ -68,6 +68,9 @@ export const when = (secs: number, now: Date) => {
 };
 const secsOf = (link: { signed_at: bigint | number }) => Number(link.signed_at);
 
+const STANDARD_LIMIT = "A recovery copy of your keys and account recovery are Planned.";
+const ADVANCED_LIMIT = "If you switched from Standard, server backups made before the switch may still contain your keys. Key rotation is Planned. Accounts that started on Advanced never had a recovery copy.";
+
 /** "Confirm your protection level": the setting the server has, who set it and when, to confirm on this browser. Not now leaves it for later. With no setting yet, Standard is the one offered. */
 function ConfirmDialog({ report, changedNow, onClose, onNotNow, onDone, onConflict }: { report: ProtectionReport; changedNow: string | null; onClose: () => void; onNotNow: () => void; onDone: () => void; onConflict: () => void }) {
   const auth = useAuth()!;
@@ -102,11 +105,11 @@ function ConfirmDialog({ report, changedNow, onClose, onNotNow, onDone, onConfli
         )}
         <p className="t3">
           {!head ? (
-            <>No device has set a protection level for this account yet. Confirming sets <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection.</b></>
+            <>No device has set a protection level for this account yet. Confirming sets <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection.</b> {STANDARD_LIMIT}</>
           ) : level === "standard" ? (
-            <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection</b>: data is encrypted on your devices, and only your trusted devices hold the keys; Standard’s recovery copy is Planned. Confirming lets this browser check every later change.</>
+            <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection</b>. Your trusted devices hold the keys. {STANDARD_LIMIT} Confirming lets this browser check every later change.</>
           ) : (
-            <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Advanced protection</b>: only your devices hold the keys. Confirming lets this browser check every later change.</>
+            <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Advanced protection</b>. {ADVANCED_LIMIT} Confirming lets this browser check every later change.</>
           )}
         </p>
         {head && <div className="kv"><span>Set on</span><b>{changedNow ? "Another device" : "A device in your list"} · {openedAt - secsOf(head) < 60 ? "just now" : day(secsOf(head))}</b></div>}
@@ -296,7 +299,7 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
               <b style={{ fontWeight: "var(--fw-medium)" }}>{level} protection</b>
               <span className="st info"><span className="sd" />Confirming</span>
             </div>
-            <span className="t2 pv-text">Confirmed on this browser. Your other devices confirm it the next time they open.</span>
+            <span className="t2 pv-text">Confirmed on this browser. Your other devices confirm it the next time they open. {report.level === "standard" && STANDARD_LIMIT}</span>
           </>
         ) : kind === "unset" ? (
           <>
@@ -305,7 +308,7 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
               <b style={{ fontWeight: "var(--fw-medium)" }}>Choose your protection level</b>
               <span className="st neutral"><span className="sd" />Not set</span>
             </div>
-            <span className="t2 pv-text">No device has set a protection level for this account yet. Until one does, your data uses Standard protection.</span>
+            <span className="t2 pv-text">No device has set a protection level for this account yet. Until one does, your data uses Standard protection. {STANDARD_LIMIT}</span>
             <div className="pv-line">
               <button type="button" className="btn sm" disabled={paused} title={paused ? PAUSED_PROTECTION_HINT : undefined} onClick={() => setChoosing(true)}>Choose</button>
               {paused && <span className="t3 small">Paused while your account is scheduled for deletion.</span>}
@@ -319,6 +322,7 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
               <span className="st err"><span className="sd" />Can’t confirm</span>
             </div>
             <span className="t2 pv-text">{REASON_LINES[problemKind!].line}</span>
+            {level === "Standard" && <span className="t3 small">{STANDARD_LIMIT}</span>}
             <div className="pv-line">
               {kind === "unknownDevice" || kind === "unlisted" ? (
                 <button type="button" className="btn sm" onClick={onReviewDevices}>Review devices</button>

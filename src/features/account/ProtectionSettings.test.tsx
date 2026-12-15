@@ -39,11 +39,20 @@ const verifiedText = async () => {
 };
 
 describe("the protection card", () => {
+  it("discloses copies in old backups before confirming Advanced", async () => {
+    read.mockResolvedValue(report({ state: "provisional", seq: 0, level: "advanced", head: { ...link(1, 123), level: "advanced" } }));
+    render(<ProtectionSettings />);
+    const dialog = await screen.findByRole("dialog", { name: "Confirm your protection level" });
+    expect(dialog).toHaveTextContent("server backups made before the switch may still contain your keys");
+    expect(dialog).toHaveTextContent("Key rotation is Planned");
+    expect(dialog).not.toHaveTextContent("only your devices hold the keys");
+  });
+
   it("a setting this device has not confirmed asks once; Not now is remembered, and Confirm signs that setting", async () => {
     read.mockResolvedValue(report({ state: "provisional", seq: 0 }));
     const first = render(<ProtectionSettings />);
     const dialog = await screen.findByRole("dialog", { name: "Confirm your protection level" });
-    expect(dialog).toHaveTextContent("Your account uses Standard protection: data is encrypted on your devices, and only your trusted devices hold the keys; Standard’s recovery copy is Planned.");
+    expect(dialog).toHaveTextContent("Your account uses Standard protection. Your trusted devices hold the keys. A recovery copy of your keys and account recovery are Planned.");
     expect(within(dialog).getByText("Set on").parentElement).toHaveTextContent("A device in your list · 3 Nov");
     // Focus moves in when the dialog's effects have run, which is just after it appears: wait for it, not for the first paint.
     await waitFor(() => expect(within(dialog).getByRole("button", { name: "Not now" })).toHaveFocus()); // the safe choice has focus
@@ -258,7 +267,8 @@ describe("loading, errors and busy buttons", () => {
     render(<ProtectionSettings />);
     await userEvent.click(await within(await card()).findByRole("button", { name: "Choose" }));
     const dialog = screen.getByRole("dialog", { name: "Confirm your protection level" });
-    expect(dialog).toHaveTextContent("No device has set a protection level for this account yet. Confirming sets Standard protection.");
+    expect(dialog).toHaveTextContent("No device has set a protection level for this account yet. Confirming sets Standard protection. A recovery copy of your keys and account recovery are Planned.");
+    expect(await card()).toHaveTextContent("Until one does, your data uses Standard protection. A recovery copy of your keys and account recovery are Planned.");
     expect(within(dialog).queryByText("Set on")).toBeNull();
     expect(within(dialog).getByRole("button", { name: "Set Standard protection" })).toBeInTheDocument();
   });
