@@ -10,6 +10,11 @@ import { groupCode } from "./AccountSettings";
  * is the alternative to tapping "They match".
  */
 export function PendingScreen({ repair = false, onDone }: { repair?: boolean; onDone?: () => void } = {}) {
+  const { services } = useAuth()!;
+  return <PendingAttempt key={services.tokens.getGeneration()} repair={repair} onDone={onDone} />;
+}
+
+function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => void }) {
   const auth = useAuth()!;
   const { services } = auth;
   const controller = useMemo(() => new DeviceController(services, auth.session!, repair), [services, auth.session, repair]);
@@ -18,8 +23,19 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
   const [typed, setTyped] = useState("");
 
   useEffect(() => {
-    void controller.run();
-    return () => controller.dispose();
+    // Strict Mode replays setup and cleanup before this turn ends. Only the
+    // surviving effect starts polling, and a real unmount stops it immediately.
+    let cancelled = false;
+    let started = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      started = true;
+      void controller.run();
+    });
+    return () => {
+      cancelled = true;
+      if (started) controller.dispose();
+    };
   }, [controller]);
 
   const digits = typed.replace(/\D/g, "");
@@ -40,7 +56,7 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
         )}
-        {!repair && state.phase === "waiting" && <EmailApproval key={services.tokens.getGeneration()} />}
+        {!repair && state.phase === "waiting" && <EmailApproval />}
         {state.phase === "compare" && (
           <>
             <p className="t3">The other device should show the same 6 digits. Only if they are identical, choose They match.</p>
