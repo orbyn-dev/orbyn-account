@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { RequestedDevice } from "./ApprovalLink";
+import { useContext, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { authCryptoAvailable, SIGN_IN_UNAVAILABLE } from "../../core/account/authCrypto";
 import { configuredEngine } from "../../lib/engine";
@@ -254,6 +255,7 @@ function EngineNotice() {
 
 /** Trusted devices management, pending sign-in approval, device removal, and sign out everywhere. */
 export function DevicesManager() {
+  const requested = useContext(RequestedDevice);
   const auth = useAuth()!;
   useEffect(() => signedOutEverywhere.set(false), []);
   const { session, services } = auth;
@@ -313,11 +315,15 @@ export function DevicesManager() {
           <span><button type="button" className="btn sm" onClick={() => void load()}>Retry verification</button></span>
         </div>
       )}
+      {requested && devices && !devices.some((d) => d.id === requested && d.state === "pending" && !d.current) && (
+        <p role="status">This request is no longer pending or belongs to another account. Check the signed-in account before continuing.</p>
+      )}
       <ul className="card" style={{ gap: 0, padding: "0 var(--sp-14)" }} aria-label="Devices">
         {(devices ?? []).map((d, i, all) => (
           <li key={d.id} className="kv device-row" style={{ minHeight: "var(--sp-44)", borderBottom: i < all.length - 1 ? "var(--bw) solid var(--line)" : undefined }}>
             <span>
               {d.name}
+              {d.id === requested && d.state === "pending" && !d.current && <strong className="amber-text"> · Device from this link. Check the device and compare both screens before confirming.</strong>}
               {d.current && <span className="t3"> · this device</span>}
             </span>
             <b className="ctl">

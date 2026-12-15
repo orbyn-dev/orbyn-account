@@ -1,0 +1,100 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../../App";
+import { ApiFailure } from "../../core/account/errors";
+import { createAuthApi } from "../../data/remote/auth";
+import { createRig } from "../../testing/authRig";
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
+
+it("posts both methods and the code with the session, keeping credentials out of URLs and redirects", async () => {
+  const send = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json({ email: "a@example.test", trusted_devices: 2 }));
+  const api = createAuthApi({ baseUrl: "https://example.test", fetch: send, token: () => "fixture", onUnauthorized: vi.fn() });
+  const signal = new AbortController().signal;
+  await api.sendApprovalEmail("link", signal);
+  await api.sendApprovalEmail("code", signal);
+  await api.verifyApprovalEmail("01234567", signal);
+  const path = "https://example.test/v1/devices/approval-email";
+  expect(send.mock.calls.map(([url, init]) => [url, init?.body])).toEqual([
+    [path, '{"method":"link"}'], [path, '{"method":"code"}'], [path + "/verify", '{"code":"01234567"}'],
+  ]);
+  for (const [, init] of send.mock.calls) expect(init).toMatchObject({
+    method: "POST", headers: { authorization: "Bearer fixture" }, cache: "no-store", redirect: "error",
+  });
+});
+
+it("shows only session-bound status and keeps the device pending", async () => {
+  const { d, counts } = await createRig();
+  const send = vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 3 });
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email an 8-digit code"));
+  expect(send).toHaveBeenCalledWith("code", expect.any(AbortSignal));
+  expect(screen.getByText("Email a link to Devices")).toBeDisabled();
+  const input = screen.getByLabelText("8-digit email code");
+  await userEvent.type(input, "012345");
+  expect(screen.getByText("Check account status")).toBeDisabled();
+  await userEvent.type(input, "67");
+  await userEvent.click(screen.getByText("Check account status"));
+  expect(verify).toHaveBeenCalledWith("01234567", expect.any(AbortSignal));
+  expect(await screen.findByText(/Trusted devices: 3/)).toBeVisible();
+  expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+  expect(counts.sign).toBe(0);
+  await userEvent.click(screen.getByText("Sign out"));
+  expect(screen.queryByText(/Trusted devices: 3/)).toBeNull();
+});
+
+it("respects cooldown and hides server error details", async () => {
+  const { d } = await createRig();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockRejectedValue(new ApiFailure("too_many_attempts", 429, "sensitive"));
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email a link to Devices"));
+  expect(await screen.findByText(/Too many attempts/)).toBeVisible();
+  expect(screen.getByText("Email an 8-digit code")).toBeDisabled();
+  expect(screen.queryByText("sensitive")).toBeNull();
+});
+
+it("ignores a late status after a session change", async () => {
+  const { d } = await createRig();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  type Summary = { email: string; trusted_devices: number };
+  let resolve!: (value: Summary) => void;
+  const reply = new Promise<Summary>((done) => { resolve = done; });
+  vi.spyOn(d.services.api, "verifyApprovalEmail").mockReturnValue(reply);
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email an 8-digit code"));
+  await userEvent.type(screen.getByLabelText("8-digit email code"), "01234567");
+  await userEvent.click(screen.getByText("Check account status"));
+  await act(async () => {
+    await d.services.tokens.set({ ...d.session, token: "replacement" });
+    resolve({ email: d.session.email, trusted_devices: 7 });
+  });
+  expect(screen.queryByText(/Trusted devices: 7/)).toBeNull();
+});
+
+it("opens Devices for manual review and never signs from the email link", async () => {
+  const { a, d, counts } = await createRig();
+  window.history.replaceState(null, "", "/#approve-device=" + d.device.id);
+  render(<App auth={a.services} />);
+  expect(await screen.findByText(/Device from this link/)).toBeVisible();
+  expect(window.location.pathname).toBe("/devices");
+  expect(window.location.hash).toBe("");
+  expect(counts.sign).toBe(0);
+});
+
+it("explains missing requests and untrusted profiles", async () => {
+  const { a, d } = await createRig();
+  window.history.replaceState(null, "", "/#approve-device=" + crypto.randomUUID());
+  const first = render(<App auth={a.services} />);
+  expect(await screen.findByText(/no longer pending/)).toBeVisible();
+  first.unmount();
+  window.history.replaceState(null, "", "/#approve-device=" + d.device.id);
+  render(<App auth={d.services} />);
+  expect(await screen.findByText(/link needs a trusted browser/)).toBeVisible();
+});
