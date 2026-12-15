@@ -1,3 +1,4 @@
+import { ApprovalLink } from "./features/account/ApprovalLink";
 import { AuthProvider } from "./state/account";
 import { RouterProvider } from "./state/router";
 import type { AuthServices } from "./state/services/auth";
@@ -17,9 +18,9 @@ export function App({ auth }: { auth: AuthServices | null }) {
     <RouterProvider>
       <UiProvider>
         <AuthProvider services={auth}>
-          <AuthGate>
+          <ApprovalLink><AuthGate>
             {authorize ? <ComputeConsent /> : <AccountPortal />}
-          </AuthGate>
+          </AuthGate></ApprovalLink>
         </AuthProvider>
       </UiProvider>
     </RouterProvider>

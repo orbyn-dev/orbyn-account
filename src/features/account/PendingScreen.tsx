@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useAuth } from "../../state/account";
 import { DeviceController } from "../../state/services/pairing";
+import { EmailApproval } from "./EmailApproval";
 import { groupCode } from "./AccountSettings";
 
 /**
@@ -39,6 +40,7 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
         )}
+        {!repair && state.phase === "waiting" && <EmailApproval key={services.tokens.getGeneration()} />}
         {state.phase === "compare" && (
           <>
             <p className="t3">The other device should show the same 6 digits. Only if they are identical, choose They match.</p>
