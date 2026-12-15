@@ -33,10 +33,10 @@ it("shows staging and moves heading focus without claiming key receipt", async (
   vi.stubEnv("VITE_ENGINE_URL", "https://api-staging.orbyn.dev");
   const { a } = await createRig();
   render(<App auth={a.services} />);
-  expect(await screen.findByRole("heading", { name: "Your account" })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Your account" })).toHaveFocus());
   expect(screen.getByText("Staging")).toBeVisible();
   await userEvent.click(screen.getByRole("link", { name: "Check sync" }));
-  expect(screen.getByRole("heading", { name: "Encrypted data" })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Encrypted data" })).toHaveFocus());
   expect(screen.getByText(/Sync status unknown/)).toBeVisible();
   expect(screen.queryByText(/Sync ready/)).toBeNull();
 });
