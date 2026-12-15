@@ -65,7 +65,11 @@ class Controller<S> {
   protected ended = false;
   private wake: (() => void) | null = null;
 
-  constructor(initial: S) {
+  protected get inactive(): boolean {
+    return this.ended || this.disposed || this.services.tokens.getSession() !== this.session;
+  }
+
+  constructor(initial: S, protected readonly services: AuthServices, protected readonly session: StoredSession) {
     this.state = initial;
   }
 
@@ -140,11 +144,11 @@ export class ApproverController extends Controller<ApproverState> {
   private startedAt: number | null = null;
 
   constructor(
-    private readonly services: AuthServices,
-    private readonly session: StoredSession,
+    services: AuthServices,
+    session: StoredSession,
     private readonly pending: Device,
   ) {
-    super({ phase: "starting" });
+    super({ phase: "starting" }, services, session);
   }
 
   protected override release(): void {
@@ -157,12 +161,16 @@ export class ApproverController extends Controller<ApproverState> {
   async start(): Promise<void> {
     try {
       const pairing = await this.services.engine.run(this.session, (e) => e.startApproval(this.pending, nowSecs(this.services)));
-      if (this.ended || this.disposed) return;
+      if (this.inactive) {
+        pairing.free();
+        return;
+      }
       this.pairing = pairing;
       // Taken before the request, so this device's clock cannot run behind the server's when it decides an approval has expired.
       this.startedAt = this.services.now();
       const created = await this.services.api.createApproval(pairing.createRequest);
       this.id = created.id;
+      if (this.services.tokens.getSession() !== this.session) return;
       if (this.ended) {
         // Cancelled while it was being created: close what the server just made.
         await this.services.api.cancelApproval(created.id).catch(() => undefined);
@@ -174,10 +182,10 @@ export class ApproverController extends Controller<ApproverState> {
         const v = await this.services.api.approval(created.id);
         return v.device_nonce ? v : undefined;
       });
-      if (!view || this.ended || this.disposed) return;
+      if (!view || this.inactive) return;
       const nonce = pairing.reveal(view);
       await this.services.api.revealNonce(created.id, nonce);
-      if (this.ended || this.disposed) return;
+      if (this.inactive) return;
       const sas = pairing.sas();
       if (!sas) throw new Error("failed: no digits after reveal");
       this.set({ phase: "compare", sas, fingerprint: pairing.deviceFingerprint() });
@@ -200,25 +208,33 @@ export class ApproverController extends Controller<ApproverState> {
     this.set({ phase: "confirming" });
     try {
       const devices = await this.services.api.devices();
-      if (this.ended || this.disposed) return;
+      if (this.inactive) return;
       const body = await this.services.engine.run(this.session, (e) => {
         // Checked inside the lock, right before signing: a cancel that came while this waited has already freed the session.
-        if (this.ended || this.disposed) throw new Error("cancelled: the approval was closed");
+        if (this.inactive) throw new Error("cancelled: the approval was closed");
         return e.confirmApproval(pairing, devices); // signs
       });
-      if (this.ended || this.disposed) return;
+      if (this.inactive) return;
       await this.services.api.confirmApproval(id, body);
-      if (this.ended || this.disposed) return;
+      if (this.inactive) return;
       this.set({ phase: "finishing" });
-      const trusted = async () => (await this.services.api.devices()).devices.find((d) => d.id === this.pending.id)?.state === "trusted";
+      // Enrollment can predate this request. Only our exact signed receipt proves it completed.
+      const trusted = async () => {
+        const { devices } = await this.services.api.devices();
+        return this.services.tokens.getSession() === this.session && devices.some((d) =>
+          d.id === this.pending.id && d.state === "trusted" && d.approved_by === this.session.deviceId &&
+          d.signing_key === this.pending.signing_key && d.agreement_key === this.pending.agreement_key &&
+          d.approval_id === id && d.approval_signature === body.signature);
+      };
       const done = await this.poll(async () => {
         if (await trusted()) return true;
+        if (this.inactive) return undefined;
         try {
           await this.services.api.approval(id); // a closed approval answers 410
         } catch (e) {
           // The new device finishing closes the approval too, so a 410 can mean success: the device list read just
           // before it may have been taken a moment earlier. Look again before treating the approval as closed.
-          if (isGone(e) && (await trusted())) return true;
+          if (!this.inactive && isGone(e) && (await trusted())) return true;
           throw e;
         }
         return undefined;
@@ -237,27 +253,27 @@ export class ApproverController extends Controller<ApproverState> {
     if (this.ended) return;
     this.ended = true;
     this.nudge();
-    if (this.id) await this.services.api.cancelApproval(this.id).catch(() => undefined);
+    if (this.id && this.services.tokens.getSession() === this.session) await this.services.api.cancelApproval(this.id).catch(() => undefined);
     this.set({ phase: "closed", reason: "cancelled", message: REASONS.cancelled }, true);
   }
 
   private async poll<T>(ask: () => Promise<T | undefined>): Promise<T | undefined> {
     let waited = 0;
     for (const delay of delays(this.services.poll)) {
-      if (this.disposed || this.ended) return undefined;
+      if (this.inactive) return undefined;
       const got = await ask();
       if (got !== undefined) return got;
-      if (this.disposed || this.ended) return undefined;
+      if (this.inactive) return undefined;
       if (waited >= this.services.poll.totalMs) throw new ApiFailure("poll_timeout", 0, "timed out");
       await this.sleep(delay);
       waited += delay;
-      if (this.disposed || this.ended) return undefined;
+      if (this.inactive) return undefined;
     }
     return undefined;
   }
 
   private async fail(error: unknown): Promise<void> {
-    if (this.ended || this.disposed) return;
+    if (this.inactive) return;
     this.ended = true;
     let reason: CloseReason = "failed";
     let message: string = REASONS.failed;
@@ -282,7 +298,7 @@ export class ApproverController extends Controller<ApproverState> {
     } else if (error instanceof ApiFailure) {
       message = error.message;
     }
-    if (this.id) await this.services.api.cancelApproval(this.id).catch(() => undefined);
+    if (this.id && this.services.tokens.getSession() === this.session) await this.services.api.cancelApproval(this.id).catch(() => undefined);
     this.set({ phase: "closed", reason, message }, true);
   }
 }
@@ -305,11 +321,11 @@ export class DeviceController extends Controller<DeviceState> {
    * never stops at "trusted"; it follows the approval it is given.
    */
   constructor(
-    private readonly services: AuthServices,
-    private readonly session: StoredSession,
+    services: AuthServices,
+    session: StoredSession,
     private readonly repair = false,
   ) {
-    super({ phase: "waiting" });
+    super({ phase: "waiting" }, services, session);
   }
 
   protected override release(): void {
@@ -343,7 +359,7 @@ export class DeviceController extends Controller<DeviceState> {
   }
 
   private async tick(): Promise<boolean> {
-    if (this.state.phase === "closed" || this.state.phase === "trusted") return true;
+    if (this.inactive || this.state.phase === "closed" || this.state.phase === "trusted") return true;
     let current;
     try {
       current = await this.services.api.currentDevice();
@@ -351,10 +367,13 @@ export class DeviceController extends Controller<DeviceState> {
       if (e instanceof ApiFailure && e.status === 401) return true; // signed out already
       return false; // try again next time
     }
+    if (this.inactive) return true;
+    if (!current.device?.current || current.device.id !== this.session.deviceId) return false;
     // The server saying "trusted" ends the wait only where there is nothing left to finish here: a
     // tab that joined an approval must run `finishApproval` itself (it pins the approver), unless it did.
     if (current.device.state === "trusted" && !this.repair && (!this.pairing || this.finished)) {
-      await this.continue();
+      await this.services.tokens.update({ deviceState: "trusted" });
+      this.set({ phase: "trusted" });
       return true;
     }
     const view = current.approval && !this.dead.has(current.approval.id) ? current.approval : null;
@@ -378,7 +397,7 @@ export class DeviceController extends Controller<DeviceState> {
         }
         this.set({ phase: "joining" });
         const pairing = await this.services.engine.run(this.session, (e) => e.joinApproval(view, nowSecs(this.services)));
-        if (this.disposed || this.ended) {
+        if (this.inactive) {
           // The screen went (or the attempt was closed) while this waited for the lock: nobody will use it.
           pairing.free();
           return true;
@@ -394,11 +413,11 @@ export class DeviceController extends Controller<DeviceState> {
           this.set({ phase: "elsewhere" });
           return false;
         }
-        if (this.disposed || this.ended) {
+        if (this.inactive) {
           // Gone while the nonce was in flight: freed, not assigned (a released controller never takes a session back).
           pairing.free();
           // The nonce is posted, so the approval would stay open until it expires. An ended attempt has already cancelled it; one that was only disposed has not.
-          if (!this.ended) void this.services.api.cancelApproval(view.id).catch(() => undefined);
+          if (!this.ended && this.services.tokens.getSession() === this.session) void this.services.api.cancelApproval(view.id).catch(() => undefined);
           return true;
         }
         this.pairing = pairing;
@@ -413,11 +432,23 @@ export class DeviceController extends Controller<DeviceState> {
       if (this.state.phase === "finishing" && view.signature && this.pairing) {
         const pairing = this.pairing;
         const code = await this.services.engine.run(this.session, (e) => {
-          if (this.ended || this.disposed) throw new Error("cancelled: the approval was closed");
+          if (this.inactive) throw new Error("cancelled: the approval was closed");
           return e.finishApproval(pairing, view, this.typed, nowSecs(this.services));
         });
         this.finished = true;
-        await this.services.api.submitCode(view.id, { code });
+        if (this.inactive) return true;
+        // A lost POST response is ambiguous. Read the signed receipt without replaying the code.
+        const device = await this.services.api.submitCode(view.id, { code }).catch(async (error: unknown) => {
+          if (this.disposed || this.services.tokens.getSession() !== this.session) throw error;
+          const result = await this.services.api.currentDevice();
+          if (result.device.approval_id !== view.id) throw error;
+          return result.device;
+        });
+        if (this.inactive) return true;
+        if (!device.current || device.id !== this.session.deviceId || device.state !== "trusted" ||
+            device.approved_by !== view.approver_id || device.approval_id !== view.id ||
+            device.approval_signature !== view.signature || device.signing_key !== view.device_signing_key ||
+            device.agreement_key !== view.device_agreement_key) throw new Error("Unconfirmed approval");
         await resendKeysAfterApproval(this.services);
         // The planner opens on "Continue", so the person sees that this device is trusted.
         this.set({ phase: "trusted" });
@@ -433,8 +464,8 @@ export class DeviceController extends Controller<DeviceState> {
 
   /** Opens the planner: this device's session is now a trusted one. */
   async continue(): Promise<void> {
-    await this.services.tokens.update({ deviceState: "trusted" });
-    this.set({ phase: "trusted" });
+    if (this.disposed || this.state.phase !== "trusted" || this.services.tokens.getSession() !== this.session) return;
+    if (!this.repair) await this.services.tokens.update({ deviceState: "trusted" });
   }
 
   /** "They match" (or the typed digits): this device then waits for the approver and finishes. */
@@ -469,7 +500,7 @@ export class DeviceController extends Controller<DeviceState> {
     const id = this.approvalId;
     if (id) {
       this.dead.add(id);
-      if (tellServer) await this.services.api.cancelApproval(id).catch(() => undefined);
+      if (tellServer && this.services.tokens.getSession() === this.session) await this.services.api.cancelApproval(id).catch(() => undefined);
     }
     this.set({ phase: "closed", reason, message: reason === "mismatch" && afterComparison ? DIGITS_MISMATCH : REASONS[reason] }, true);
   }

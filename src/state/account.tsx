@@ -80,6 +80,20 @@ export function AuthProvider({ services, children }: { services: AuthServices | 
       .then(() => (live ? services.tokens.load(services.now()) : undefined))
       .then(async () => {
         if (!live) return;
+        // A saved grant alone must never mount the protected account portal.
+        const saved = services.tokens.getSession();
+        if (saved) {
+          const current = await services.api.currentDevice().catch(() => null);
+          if (!live) return;
+          if (saved === services.tokens.getSession()) {
+            const device = current?.device;
+            if (!device?.current || device.id !== saved.deviceId || (device.state !== "pending" && device.state !== "trusted")) {
+              throw new Error("Couldn’t confirm this device. Check your connection and try again.");
+            }
+            if (saved.deviceState !== device.state) await services.tokens.update({ deviceState: device.state });
+          }
+        }
+        if (!live) return;
         if (services.tokens.getSession()) {
           stopSession = services.tokens.subscribe(() => {
             if (!services.tokens.getSession()) void finish();

@@ -256,3 +256,24 @@ describe("signing out", () => {
     approver.dispose();
   });
 });
+
+it("does not mistake existing enrollment for a completed comparison", async () => {
+  const r = await createRig({ newDeviceState: "trusted" });
+  const approver = new ApproverController(r.a.services, r.a.session, r.d.device);
+  const device = new DeviceController(r.d.services, r.d.session, true);
+  try {
+    void approver.start();
+    await until(() => approver.getState().phase === "waiting");
+    void device.run();
+    await until(() => approver.getState().phase === "compare" && device.getState().phase === "compare");
+    void approver.confirm();
+    await until(() => approver.getState().phase === "finishing" || approver.getState().phase === "done");
+    await device.cancel();
+    await until(() => ["closed", "done"].includes(approver.getState().phase));
+    expect(approver.getState().phase).toBe("closed");
+    expect(calls(r, "/code")).toHaveLength(0);
+  } finally {
+    device.dispose();
+    approver.dispose();
+  }
+});

@@ -51,7 +51,7 @@ export function ApproveDialog({ device, onClose, onDone }: { device: Device; onC
       <b className="card-title">New sign-in</b>
       {device.state !== "pending" && (
         <p className="t3 small">
-          {device.name} is signed in, but this device doesn’t trust it (it may have been approved under a device that was removed). Approve it again to trust it.
+          {device.name} is signed in. Compare the 6 digits on both devices before sharing encrypted data.
         </p>
       )}
       <div className="kv"><span>Device</span><b>{device.name}</b></div>
@@ -220,7 +220,7 @@ export function AddDeviceSteps() {
   return (
     <ol className="steps">
       <li>On the new device, open an Orbyn app and sign in with your email and password.</li>
-      <li>It will say it is waiting for approval. Come back here and choose Approve next to it.</li>
+      <li>In Orbyn Account, open Devices. Choose Approve for a pending device or Connect encrypted data for a signed-in device.</li>
       <li>Both devices show the same 6 digits. If they match, choose They match on each.</li>
     </ol>
   );
@@ -315,7 +315,7 @@ export function DevicesManager() {
           <span><button type="button" className="btn sm" onClick={() => void load()}>Retry verification</button></span>
         </div>
       )}
-      {requested && devices && !devices.some((d) => d.id === requested && d.state === "pending" && !d.current) && (
+      {requested && devices && !devices.some((d) => d.id === requested && !d.current) && (
         <p role="status">This request is no longer pending or belongs to another account. Check the signed-in account before continuing.</p>
       )}
       <ul className="card" style={{ gap: 0, padding: "0 var(--sp-14)" }} aria-label="Devices">
@@ -323,14 +323,14 @@ export function DevicesManager() {
           <li key={d.id} className="kv device-row" style={{ minHeight: "var(--sp-44)", borderBottom: i < all.length - 1 ? "var(--bw) solid var(--line)" : undefined }}>
             <span>
               {d.name}
-              {d.id === requested && d.state === "pending" && !d.current && <strong className="amber-text"> · Device from this link. Check the device and compare both screens before confirming.</strong>}
+              {d.id === requested && !d.current && <strong className="amber-text"> · Device from this link. Check the device and compare both screens before confirming.</strong>}
               {d.current && <span className="t3"> · this device</span>}
             </span>
             <b className="ctl">
               {d.state === "pending" ? (
                 <span className="amber-text">Waiting for approval</span>
               ) : needsApproval(d) ? (
-                <span className="amber-text">Needs approving again</span>
+                <span className="amber-text">Signed in · Encrypted data not connected</span>
               ) : (
                 <span className="t3">Added {when(d.created_at)}</span>
               )}
@@ -340,10 +340,10 @@ export function DevicesManager() {
                   className="ghost"
                   disabled={paused}
                   title={paused ? PAUSED_HINT : undefined}
-                  aria-label={d.state === "pending" ? `Approve ${d.name}` : `Approve ${d.name} again`}
+                  aria-label={d.state === "pending" ? `Approve ${d.name}` : `Connect encrypted data with ${d.name}`}
                   onClick={() => setApproving(d)}
                 >
-                  {d.state === "pending" ? "Approve" : "Approve again"}
+                  {d.state === "pending" ? "Approve" : "Connect encrypted data"}
                 </button>
               )}
               {!d.current && <span className="t3">·</span>}

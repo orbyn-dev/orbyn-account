@@ -13,33 +13,56 @@ import { CryptoProblem } from "./CryptoProblem";
  * A trusted device can be asked to pair again (another device no longer trusts it). The server
  * returns an approval from `GET /v1/devices/current` for any device it is addressed to, so a signed-in
  * device asks now and then. It only tells the person: nothing is joined, and no nonce is sent, until
- * they tap "Approve this device again". Dismissing hides the notice for that approval.
+ * they tap "Connect encrypted data". Dismissing hides the notice for that approval.
  */
 function useIncomingApproval() {
   const auth = useAuth();
-  const [id, setId] = useState<string | null>(null);
+  const session = auth?.session;
+  const [incoming, setIncoming] = useState<{ session: typeof session; id: string } | null>(null);
+  const id = incoming && incoming.session === session ? incoming.id : null;
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [accepted, setAccepted] = useState<string | null>(null);
   const active = auth?.status === "signedIn";
   const services = auth?.services;
   useEffect(() => {
-    if (!active || !services) return;
+    if (!active || !services || !session) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
+    let request = 0;
     const ask = () => {
-      services.api.currentDevice().then(
-        // Once seen it stays until dealt with: the approval closes when it succeeds.
-        (current) => live && setId((was) => current.approval?.id ?? was),
-        () => undefined,
-      );
+      const attempt = ++request;
+      clearTimeout(timer);
+      void services.api.currentDevice().then((current) => {
+        if (!live || request !== attempt || services.tokens.getSession() !== session) return;
+        if (current?.device?.current !== true || current.device.id !== session.deviceId ||
+            (current.device.state !== "pending" && current.device.state !== "trusted")) {
+          setIncoming(null);
+          setAccepted(null);
+          return;
+        }
+        if (current.device.state === "pending") {
+          void services.tokens.update({ deviceState: "pending" });
+          return;
+        }
+        // Preserve an active comparison until its controller checks the signed receipt.
+        if (accepted !== null && accepted === id) return;
+        const approval = current.approval;
+        setIncoming(approval?.device_id === session.deviceId ? { session, id: approval.id } : null);
+      }, () => undefined);
       timer = setTimeout(ask, services.poll.maxMs);
     };
     ask();
+    window.addEventListener("online", ask);
+    window.addEventListener("pageshow", ask);
+    document.addEventListener("visibilitychange", ask);
     return () => {
       live = false;
       clearTimeout(timer);
+      window.removeEventListener("online", ask);
+      window.removeEventListener("pageshow", ask);
+      document.removeEventListener("visibilitychange", ask);
     };
-  }, [active, services]);
+  }, [active, services, session, accepted, id]);
   const hidden = id !== null && dismissed.includes(id);
   return {
     id: hidden ? null : id,
@@ -56,11 +79,11 @@ function useIncomingApproval() {
 function RepairNotice({ onApprove, onDismiss }: { onApprove: () => void; onDismiss: () => void }) {
   return (
     <aside className="card" role="status" aria-label="Approval request" style={{ position: "fixed", top: "var(--sp-12)", right: "var(--sp-12)", zIndex: 60, maxWidth: "var(--sp-320)", gap: "var(--sp-8)" }}>
-      <b style={{ fontWeight: "var(--fw-medium)" }}>Another device asked to approve this one again</b>
-      <span className="t3 small">It no longer trusts this device. If you started that, approve it here and compare the digits on both.</span>
+      <b style={{ fontWeight: "var(--fw-medium)" }}>Another device wants to connect encrypted data</b>
+      <span className="t3 small">Continue only if you started this request. Compare the 6 digits on both devices.</span>
       <div className="dialog-actions">
         <button type="button" className="ghost" onClick={onDismiss}>Dismiss</button>
-        <button type="button" className="btn" onClick={onApprove}>Approve this device again</button>
+        <button type="button" className="btn" onClick={onApprove}>Connect encrypted data</button>
       </div>
     </aside>
   );

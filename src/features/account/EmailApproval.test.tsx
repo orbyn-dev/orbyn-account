@@ -32,7 +32,10 @@ it("posts both methods and the code with the session, keeping credentials out of
 it("approves the device and enters the account after verifying the 8-digit email code", async () => {
   const { d, counts } = await createRig();
   const send = vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
-  const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 3 });
+  const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockImplementation(async () => {
+    d.device.state = "trusted";
+    return { email: d.session.email, trusted_devices: 3 };
+  });
   render(<App auth={d.services} />);
   expect(screen.queryByText(/Neither approves/i)).toBeNull();
   await userEvent.click(await screen.findByText("Email an 8-digit code"));
@@ -100,4 +103,51 @@ it("explains missing requests and untrusted profiles", async () => {
   window.history.replaceState(null, "", "/#approve-device=" + d.device.id);
   render(<App auth={d.services} />);
   expect(await screen.findByText(/link needs a trusted browser/)).toBeVisible();
+});
+
+it("keeps a legacy status-only email response pending", async () => {
+  const { d } = await createRig();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  vi.spyOn(d.services.api, "verifyApprovalEmail").mockResolvedValue({ email: d.session.email, trusted_devices: 3 });
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email an 8-digit code"));
+  await userEvent.type(screen.getByLabelText("8-digit email code"), "01234567");
+  await userEvent.click(screen.getByText("Verify and approve"));
+  expect(await screen.findByText(/Still waiting for approval/)).toBeVisible();
+  expect(d.services.tokens.getSession()?.deviceState).toBe("pending");
+});
+
+it("recovers a lost email response from the current device without replay", async () => {
+  const { d } = await createRig();
+  vi.spyOn(d.services.api, "sendApprovalEmail").mockResolvedValue();
+  const verify = vi.spyOn(d.services.api, "verifyApprovalEmail").mockImplementation(async () => {
+    d.device.state = "trusted";
+    throw new Error("lost");
+  });
+  render(<App auth={d.services} />);
+  await userEvent.click(await screen.findByText("Email an 8-digit code"));
+  await userEvent.type(screen.getByLabelText("8-digit email code"), "01234567");
+  await userEvent.click(screen.getByText("Verify and approve"));
+  expect(await screen.findByRole("navigation", { name: "Account pages" })).toBeVisible();
+  expect(verify).toHaveBeenCalledTimes(1);
+});
+
+it("holds a saved grant behind retry until the server confirms the device", async () => {
+  const { a } = await createRig();
+  a.device.state = "pending";
+  vi.spyOn(a.services.api, "currentDevice").mockRejectedValueOnce(new Error("offline"));
+  const devices = vi.spyOn(a.services.api, "devices");
+  render(<App auth={a.services} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(await screen.findByRole("heading", { name: "Approve this device" })).toBeVisible();
+  expect(devices).not.toHaveBeenCalled();
+  expect(a.services.tokens.getSession()?.deviceState).toBe("pending");
+});
+
+it("offers encrypted data connection for an enrolled peer without a signature", async () => {
+  const { a, d, counts } = await createRig({ newDeviceState: "trusted" });
+  window.history.replaceState(null, "", "/#approve-device=" + d.device.id);
+  render(<App auth={a.services} />);
+  expect(await screen.findByRole("button", { name: /Connect encrypted data with/ })).toBeEnabled();
+  expect(counts.sign).toBe(0);
 });
