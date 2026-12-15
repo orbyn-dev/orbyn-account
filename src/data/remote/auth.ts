@@ -179,7 +179,11 @@ export function createAuthApi(options: AuthApiOptions) {
     verifyApprovalEmail: (code: string, signal: AbortSignal) =>
       call<{ email: string; trusted_devices: number }>("POST", "/v1/devices/approval-email/verify", { code }, true, false, signal),
     devices: () => call<DeviceList>("GET", "/v1/devices", undefined, true),
-    currentDevice: () => call<CurrentDevice>("GET", "/v1/devices/current", undefined, true),
+    currentDevice: (signal?: AbortSignal) => {
+      const timeout = AbortSignal.timeout(15_000);
+      return call<CurrentDevice>("GET", "/v1/devices/current", undefined, true, false,
+        signal ? AbortSignal.any([signal, timeout]) : timeout);
+    },
     createApproval: (body: CreateApproval) => call<ApprovalCreated>("POST", "/v1/devices/approvals", body, true),
     /** An approval as either of its devices sees it. */
     approval: (id: string) => call<PendingApproval>("GET", `/v1/devices/approvals/${encodeURIComponent(id)}`, undefined, true),

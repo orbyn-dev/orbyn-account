@@ -1,3 +1,4 @@
+import type { DeviceActions } from "../../core/account/deviceActions";
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useAuth } from "../../state/account";
 import { DeviceController } from "../../state/services/pairing";
@@ -17,12 +18,18 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
 function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => void }) {
   const auth = useAuth()!;
   const { services } = auth;
-  const controller = useMemo(() => new DeviceController(services, auth.session!, repair), [services, auth.session, repair]);
+  const [actions, setActions] = useState<DeviceActions>();
+  const recovery = import.meta.env.VITE_DEVICE_RECOVERY === "true";
+  const controller = useMemo(() => new DeviceController(services, auth.session!, repair, setActions), [services, auth.session, repair]);
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
 
   useEffect(() => {
+    if (recovery) {
+      window.addEventListener("online", controller.checkAgain);
+      window.addEventListener("pageshow", controller.checkAgain);
+    }
     // Strict Mode replays setup and cleanup before this turn ends. Only the
     // surviving effect starts polling, and a real unmount stops it immediately.
     let cancelled = false;
@@ -33,10 +40,12 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
       void controller.run();
     });
     return () => {
+      window.removeEventListener("online", controller.checkAgain);
+      window.removeEventListener("pageshow", controller.checkAgain);
       cancelled = true;
       if (started) controller.dispose();
     };
-  }, [controller]);
+  }, [controller, recovery]);
 
   const digits = typed.replace(/\D/g, "");
   const submitTyped = (event: FormEvent) => {
@@ -48,17 +57,28 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
     <main className="public-page" id="content" tabIndex={-1}>
       <div className="authcard" aria-label="Approve this device">
         <h1 className="auth-title">{repair ? "Connect encrypted data" : "Approve this device"}</h1>
-        {(state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
+        {!actions && state.phase === "waiting" && <p role="status">Checking device status. If you’re offline, reconnect to try again.</p>}
+        {actions?.pairing && (state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
           <>
             <p className="t3">
               {repair
                 ? <>Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Connect encrypted data.</>
-                : <>Request an 8-digit email code below for account access, or open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>}
+                : <>Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.</>}
             </p>
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
         )}
-        {!repair && state.phase === "waiting" && <EmailApproval />}
+        {!repair && state.phase === "waiting" && actions && (
+          <>
+            {(actions.code !== "unavailable" || actions.link) && <EmailApproval actions={actions} />}
+            {!actions.pairing && actions.code !== "approve" && (
+              <p role="status">This server has no direct approval option here. Check for an update or contact your administrator. Keep any device with encrypted data signed in.</p>
+            )}
+          </>
+        )}
+        {recovery && state.phase === "waiting" && (
+          <button type="button" className="ghost" onClick={controller.checkAgain}>Check device status</button>
+        )}
         {state.phase === "compare" && (
           <>
             <p className="t3">The other device should show the same 6 digits. Only if they are identical, choose They match.</p>
