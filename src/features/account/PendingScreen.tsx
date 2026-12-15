@@ -102,7 +102,7 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
         {state.phase === "finishing" && <p className="t3" role="status">Waiting for the other device to confirm…</p>}
         {state.phase === "trusted" && (
           <>
-            <p role="status">This device is trusted.</p>
+            <p role="status">Devices paired. Each app still needs its keys and a successful read before it can sync.</p>
             <button type="button" className="btn" onClick={() => void controller.continue().then(onDone)}>Continue</button>
           </>
         )}

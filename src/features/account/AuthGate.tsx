@@ -140,15 +140,26 @@ export function AuthGate({ children }: { children: ReactNode }) {
       />
     );
   }
-  if (auth.status === "loading") return auth.bootstrapProblem ? (
-    <p className="err" role="alert">{auth.bootstrapProblem}{" "}<button type="button" className="link-btn" onClick={auth.retryBootstrap}>Retry</button></p>
-  ) : <CryptoProblem />;
+  if (auth.status === "loading") return (
+    <main className="public-page"><div className="authcard">
+      {auth.bootstrapProblem ? <>
+        <h1>Connection interrupted</h1>
+        <p role="alert">{auth.bootstrapProblem}</p>
+        <button type="button" className="btn" onClick={auth.retryBootstrap}>Retry</button>
+      </> : <>
+        <h1>Checking this browser…</h1>
+        <progress aria-label="Checking session" />
+        <CryptoProblem />
+      </>}
+    </div></main>
+  );
   // A 401 just ended the session and the status check is under way: nothing of the landing shows until it answers.
   if (checking && auth.status === "landing") return <CheckingAccount />;
   if (auth.status === "landing") {
     return (
       <>
         {auth.problem && <p className="err" role="alert" style={{ position: "fixed", top: "var(--sp-8)", left: "var(--sp-16)", right: "var(--sp-16)", zIndex: 60 }}>{auth.problem}</p>}
+        {auth.services.tokens.wasDenied() && <p className="journey-denied" role="status">This browser’s access ended. Sign in again to request access.</p>}
         <AuthScreens start={leaveTo} />
       </>
     );

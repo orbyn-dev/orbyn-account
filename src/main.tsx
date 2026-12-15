@@ -1,9 +1,11 @@
+import { AccountHeader } from "./ui/AccountHeader";
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource/jetbrains-mono/400.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/journey.css";
 import { applyChoice, readStoredChoice, watchSystemTheme } from "./ui/theme";
 
 applyChoice(readStoredChoice());
@@ -17,7 +19,7 @@ async function start() {
     const { CancelDeletionPage } = await import("./features/account/CancelDeletionPage");
     root.render(
       <StrictMode>
-        <CancelDeletionPage />
+        <div className="account-journey"><AccountHeader /><CancelDeletionPage /></div>
       </StrictMode>,
     );
     return;
@@ -26,7 +28,7 @@ async function start() {
     const { DeleteUnusedPage } = await import("./features/account/DeleteUnusedPage");
     root.render(
       <StrictMode>
-        <DeleteUnusedPage />
+        <div className="account-journey"><AccountHeader /><DeleteUnusedPage /></div>
       </StrictMode>,
     );
     return;

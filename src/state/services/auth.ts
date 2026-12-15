@@ -68,7 +68,7 @@ export function createAuthServices(options: AuthServiceOptions = {}): AuthServic
     // A 401 on a signed-in call: the session is over, so forget the token, and ask once whether the account was deleted.
     onUnauthorized: () => {
       const ended = tokens.getSession();
-      void tokens.clear();
+      void tokens.clear("unauthorized");
       if (ended && later.api) void askWhetherDeleted(later.api, ended, keys.inMemory);
     },
   });

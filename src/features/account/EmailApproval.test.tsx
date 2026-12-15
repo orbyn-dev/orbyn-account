@@ -232,6 +232,7 @@ it("stops offering email actions when the device session is revoked", async () =
   engine.sessions.delete(d.session.token);
   await screen.findByRole("button", { name: /Sign in/i });
   expect(d.services.tokens.getSession()).toBeNull();
+  expect(screen.getByText(/browser’s access ended/)).toBeVisible();
   expect(screen.queryByText("Email an 8-digit code")).toBeNull();
 });
 

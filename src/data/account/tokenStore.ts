@@ -8,6 +8,9 @@ export class TokenStore {
   private session: StoredSession | null = null;
   private listeners = new Set<() => void>();
   private generation = 0;
+  private endedByServer = false;
+
+  wasDenied = (): boolean => this.endedByServer;
 
   constructor(private readonly keys: KeyStore) {}
 
@@ -49,6 +52,7 @@ export class TokenStore {
 
   async set(session: StoredSession): Promise<void> {
     this.generation += 1;
+    this.endedByServer = false;
     this.session = session;
     this.emit();
     try {
@@ -62,7 +66,8 @@ export class TokenStore {
     if (this.session) await this.set({ ...this.session, ...patch });
   }
 
-  async clear(): Promise<void> {
+  async clear(reason?: "unauthorized"): Promise<void> {
+    this.endedByServer = reason === "unauthorized";
     this.generation += 1;
     this.session = null;
     this.emit();

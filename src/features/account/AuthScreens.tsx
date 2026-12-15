@@ -1,6 +1,5 @@
 import { formatSignupCode, normaliseSignupCode, SIGNUP_CODE_LENGTH } from "../../core/account/signupCode";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { NotAvailable, PasskeyButton, Planned } from "../../ui/Planned";
 import { ApiFailure } from "../../core/account/errors";
 import { BusyButton } from "../../ui/primitives/BusyButton";
 import { Icon } from "../../ui/primitives/Icon";
@@ -15,10 +14,9 @@ import { StartOver } from "./StartOver";
 function Landing({ go }: { go: (s: AuthScreen) => void }) {
   return (
     <div className="public">
-      <span className="t3">Orbyn Account</span>
-      <h1>Manage your Orbyn account</h1>
+      <h1>Welcome to Orbyn</h1>
       <p>
-        Sign in to manage data protection, two-factor sign-in, trusted devices, and account deletion across your Orbyn apps.
+        Use your Orbyn account on this browser.
       </p>
       <div className="public-actions">
         <button type="button" className="btn" onClick={() => go("signin")}>Sign in</button>
@@ -272,7 +270,6 @@ function SignUp({ go }: { go: (s: AuthScreen) => void }) {
       <p className="t3 small">Your password never leaves this device. Orbyn checks it without ever seeing it. We email a code to confirm your address.</p>
       <CryptoProblem />
       {error && <p className="err" role="alert">{error}</p>}
-      <PasskeyButton label="Continue with a passkey" />
       <button type="submit" className="btn" disabled={busy || !email.trim() || password.length < 8}>
         {busy ? "Creating your account…" : "Continue with a password"}
       </button>
@@ -361,8 +358,8 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
     const ready = recovery ? factor.trim().length >= 5 : factor.replace(/\D/g, "").length === 6;
     return (
       <form className="authcard" onSubmit={(e) => void finishSecond(e)} aria-label="Two-factor code" noValidate>
-        <h1 className="auth-title">Enter your code</h1>
-        <p className="t3">{recovery ? "Enter one of your recovery codes. Each works once." : "Enter the six-digit code from your authenticator app."}</p>
+        <h1 className="auth-title">{recovery ? "Use a recovery code" : "Two-factor authentication"}</h1>
+        <p className="t3">{recovery ? "Enter one of your recovery codes. Each works once and cannot unlock encrypted data." : "Enter the six-digit code from your authenticator app."}</p>
         <div className="form" style={{ width: "auto" }}>
           <label htmlFor="si-factor">{recovery ? "Recovery code" : "Code"}</label>
           <input
@@ -406,6 +403,7 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
   return (
     <form className="authcard" onSubmit={submit} aria-label="Sign in" noValidate>
       <h1 className="auth-title">Sign in</h1>
+      <p>Check the account and environment before continuing.</p>
       <div className="form" style={{ width: "auto" }}>
         <label htmlFor="si-email">Email</label>
         <input id="si-email" className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -417,7 +415,6 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
       <button type="submit" className="btn" disabled={busy || !email.trim() || !password}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
-      <PasskeyButton label="Sign in with a passkey" />
       <span className="t3 small">
         New here? <button type="button" className="link-btn" onClick={() => go("signup")}>Create an account</button> ·{" "}
         <button type="button" className="link-btn" onClick={() => go("cant")}>Forgot your password?</button>
@@ -432,42 +429,12 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
 }
 
 function CantSignIn({ go }: { go: (s: AuthScreen) => void }) {
-  const options: { icon: "key" | "check" | "bell" | "shield"; label: string; planned: boolean; note?: string }[] = [
-    { icon: "key", label: "Use a passkey", planned: true },
-    { icon: "check", label: "Approve from a trusted device", planned: false, note: "Sign in with your password here first, then approve this device from one you already trust." },
-    { icon: "bell", label: "Recover with your email and phone", planned: true },
-    { icon: "shield", label: "Use a recovery key or contact", planned: true },
-  ];
   return (
-    <div className="authcard" role="group" aria-label="Can’t sign in?" style={{ width: "var(--sp-420)" }}>
-      <button type="button" className="ghost sm" style={{ alignSelf: "flex-start" }} onClick={() => go("signin")}><Icon name="left" small />Back to sign in</button>
-      <h1 className="auth-title">Can’t sign in?</h1>
-      <span className="t3" style={{ fontSize: "var(--fs-12-5)" }}>You need your password to sign in today. Recovering without it is Planned.</span>
-      <ul className="auth-options">
-        {options.map((o) => (
-          <li key={o.label} className="nav" style={{ minHeight: "var(--sp-44)", height: "auto", background: "var(--raise)" }}>
-            <Icon name={o.icon} small />
-            <span>
-              {o.label}
-              {o.planned && (
-                <>
-                  {" "}
-                  <Planned /> <NotAvailable />
-                </>
-              )}
-              {o.note && (
-                <>
-                  <br />
-                  <span className="t3 small">{o.note}</span>
-                </>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <span className="t3" style={{ fontSize: "var(--fs-12-5)" }}>
-        Account recovery with your email and phone, recovery keys and recovery contacts are Planned. Until then, signing in needs your password.
-      </span>
+    <div className="authcard" role="group" aria-label="Trouble signing in?">
+      <h1 className="auth-title">Trouble signing in?</h1>
+      <p>Check your email address and environment. Enter your password first. If you lost your authenticator, use a saved recovery code at the next step.</p>
+      <p>An email code cannot replace either step. Keep any device that can still open encrypted data signed in.</p>
+      <button type="button" className="ghost" onClick={() => go("signin")}>Back to sign in</button>
     </div>
   );
 }
@@ -475,8 +442,32 @@ function CantSignIn({ go }: { go: (s: AuthScreen) => void }) {
 /** The public pages: landing, sign up, sign in and "Can’t sign in?". Shown full page when signed out, or as an overlay. */
 export function AuthScreens({ start }: { start: AuthScreen }) {
   const [screen, setScreen] = useState<AuthScreen>(start);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const root = main.current;
+    if (!root) return;
+    let heading: HTMLElement | undefined;
+    let alert: HTMLElement | undefined;
+    const visible = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)]
+      .find((node) => !node.closest("[hidden]"));
+    const focusStep = () => {
+      const nextHeading = visible("h1");
+      const nextAlert = visible('[role="alert"]');
+      const target = nextAlert && nextAlert !== alert ? nextAlert : nextHeading !== heading ? nextHeading : null;
+      heading = nextHeading;
+      alert = nextAlert;
+      // Dismissing an error while typing must leave focus in the field.
+      if (!target) return;
+      target.tabIndex = -1;
+      target.focus();
+    };
+    focusStep();
+    const observer = new MutationObserver(focusStep);
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    return () => observer.disconnect();
+  }, []);
   return (
-    <main className="public-page" id="content" tabIndex={-1}>
+    <main ref={main} className="public-page" id="content" tabIndex={-1}>
       {screen === "landing" ? <Landing go={setScreen} /> : screen === "signup" ? <SignUp go={setScreen} /> : screen === "signin" ? <SignIn go={setScreen} /> : <CantSignIn go={setScreen} />}
     </main>
   );

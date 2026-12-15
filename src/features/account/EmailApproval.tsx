@@ -14,6 +14,8 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
+  const errorLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorLine.current?.focus(); }, [error]);
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -74,21 +76,21 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
 
   return (
     <section aria-label="Email approval" className="card">
-      <h2>{statusOnly ? "Check account status" : "Email options"}</h2>
+      <h2>{sent ? "Check your email" : statusOnly ? "Check account status" : "Email options"}</h2>
       {canCode && <p className="t3">{statusOnly ? "This code only checks account status. It cannot approve this device." : "After you enter the code, we’ll check whether this device has account access. Email cannot unlock encrypted data."}</p>}
       {canCode && <button className="btn" type="button" disabled={busy || seconds > 0} onClick={() => void submit("code")}>Email an 8-digit code</button>}
       {actions.link && <button className="ghost" type="button" disabled={busy || seconds > 0} onClick={() => void submit("link")}>Email a link to Devices</button>}
       {seconds > 0 && <p className="t3">Request another email in {seconds}s.</p>}
-      {actions.link && sent === "link" && <p role="status">Open the email link in the trusted browser profile you used to sign up. Review the requested device before approving.</p>}
+      {actions.link && sent === "link" && <p role="status">Open the email link in the trusted browser profile you used to sign up. Opening the link alone grants no access. Review the requested device before approving.</p>}
       {canCode && sent === "code" && (
         <form onSubmit={(event) => { event.preventDefault(); if (code.length === 8) void submit("verify"); }}>
           <label htmlFor="email-approval-code">8-digit email code</label>
           <input id="email-approval-code" className="field mono-input" autoComplete="one-time-code" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))} />
-          <p className="t3">Expires in 10 minutes. Enter the 8-digit code from your email.</p>
+          <p className="t3">Enter the eight digits sent to {session?.email}. The code expires in 10 minutes.</p>
           <button className="btn" disabled={busy || code.length !== 8}>{statusOnly ? "Check account status" : "Verify and approve"}</button>
         </form>
       )}
-      {error && <p role="alert" className="err">{error}</p>}
+      {error && <p role="alert" className="err" tabIndex={-1} ref={errorLine}>{error}</p>}
     </section>
   );
 }

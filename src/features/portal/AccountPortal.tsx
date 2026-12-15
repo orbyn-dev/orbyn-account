@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/primitives/Icon";
+import { Modal } from "../../ui/primitives/Modal";
 import { Toast } from "../../ui/primitives/Toast";
 import { Link, useRouter } from "../../state/router";
 import { useAuth } from "../../state/account";
@@ -8,83 +9,68 @@ import { ProtectionOverview } from "./ProtectionOverview";
 import { TwoFactorPage } from "./TwoFactorPage";
 import { DevicesPage } from "./DevicesPage";
 import { DeleteAccountPage } from "./DeleteAccountPage";
+import { EncryptedData, LinkedApps, Overview } from "./Access";
 
 export const PROTECTION_PATH = "/protection";
 export const TWO_FACTOR_PATH = "/protection/two-factor";
 export const DEVICES_PATH = "/devices";
 export const DELETE_ACCOUNT_PATH = "/delete-account";
 
-function pageFor(path: string): { title: string; content: ReactNode } {
-  const clean = path.replace(/\/+$/, "") || "/";
-  if (clean === TWO_FACTOR_PATH) return { title: "Two-factor sign-in · Orbyn Account", content: <TwoFactorPage /> };
-  if (clean === DEVICES_PATH) return { title: "Devices · Orbyn Account", content: <DevicesPage /> };
-  if (clean === DELETE_ACCOUNT_PATH) return { title: "Delete account · Orbyn Account", content: <DeleteAccountPage /> };
-  return { title: "Protection · Orbyn Account", content: <ProtectionOverview /> };
-}
+const pages = [
+  ["/", "Overview", "home", Overview],
+  [DEVICES_PATH, "Devices", "laptop", DevicesPage],
+  ["/apps", "Linked apps", "list", LinkedApps],
+  [PROTECTION_PATH, "Protection", "shield", ProtectionOverview],
+  [DELETE_ACCOUNT_PATH, "Delete account", "alert", DeleteAccountPage],
+] as const;
 
-/**
- * The Orbyn Account portal shell: who is signed in, the built pages (Protection, Devices, Delete account),
- * and Sign out. Planned sections (Overview, Recovery, Connected apps, Plan and billing, Activity) remain
- * unlisted until built.
- */
 export function AccountPortal() {
-  const auth = useAuth();
+  const auth = useAuth()!;
   const { path } = useRouter();
-  const email = auth?.session?.email ?? "";
-  const [signingOut, setSigningOut] = useState(false);
-  const cleanPath = path.replace(/\/+$/, "") || "/";
-  const protectionActive = cleanPath === "/" || cleanPath === PROTECTION_PATH || cleanPath === TWO_FACTOR_PATH;
-  const devicesActive = cleanPath === DEVICES_PATH;
-  const deleteActive = cleanPath === DELETE_ACCOUNT_PATH;
-  const { title, content } = pageFor(path);
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const route = path.replace(/\/+$/, "") || "/";
+  const active = route === TWO_FACTOR_PATH ? PROTECTION_PATH : route === "/encrypted-data" ? DEVICES_PATH : route;
+  const page = pages.find(([url]) => url === active) ?? pages[0];
+  const Page = route === TWO_FACTOR_PATH ? TwoFactorPage : route === "/encrypted-data" ? EncryptedData : page[3];
 
   useEffect(() => {
-    document.title = title;
-  }, [title]);
+    const heading = main.current?.querySelector("h1");
+    if (heading) {
+      document.title = `${heading.textContent} · Orbyn Account`;
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }, [route]);
 
   return (
-    <div className="app account-site" style={{ ["--side-w" as string]: "var(--sp-224)" }}>
-      <aside className="side" aria-label="Account" data-pinned="true" data-expanded="true">
-        <div className="acct-id">
-          <span className="avatar" aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
-          <div>
-            <b>{email}</b>
-            <small className="t3">Orbyn account</small>
-          </div>
-        </div>
-        <nav aria-label="Account pages" className="primary">
-          <Link to={PROTECTION_PATH} className={protectionActive ? "nav on" : "nav"} aria-current={protectionActive ? "page" : undefined}>
-            <Icon name="shield" />
-            <span className="lbl">Protection</span>
-          </Link>
-          <Link to={DEVICES_PATH} className={devicesActive ? "nav on" : "nav"} aria-current={devicesActive ? "page" : undefined}>
-            <Icon name="laptop" />
-            <span className="lbl">Devices</span>
-          </Link>
-          <Link to={DELETE_ACCOUNT_PATH} className={deleteActive ? "nav on" : "nav"} aria-current={deleteActive ? "page" : undefined}>
-            <Icon name="alert" />
-            <span className="lbl">Delete account</span>
-          </Link>
-          <div className="side-foot">
-            <button
-              type="button"
-              className="nav"
-              disabled={signingOut}
-              onClick={() => {
-                setSigningOut(true);
-                void auth?.signOut({ keepDevice: true }).finally(() => setSigningOut(false));
-              }}
-            >
-              <Icon name="x" />
-              <span className="lbl">Sign out</span>
-            </button>
-          </div>
+    <div className="journey-shell">
+      <aside aria-label="Account">
+        <nav aria-label="Account pages">
+          {pages.map(([url, label, icon]) => (
+            <Link key={url} to={url} className={page[0] === url ? "on" : ""} aria-current={page[0] === url ? "page" : undefined}>
+              <Icon name={icon} />{label}
+            </Link>
+          ))}
+          <button type="button" onClick={() => setConfirm(true)}><Icon name="left" />Sign out</button>
         </nav>
       </aside>
-      <main id="content" tabIndex={-1} className="sheet">
+      <main id="content" ref={main} className="journey-main" key={auth.session?.accountId}>
         <DeletionBanner />
-        <div className="sheet-main">{content}</div>
+        <Page />
       </main>
+      {confirm && <Modal label="Sign out of this browser?" onClose={() => { if (!busy) setConfirm(false); }}>
+        <h2>Sign out of this browser?</h2>
+        <p>Make sure your changes have synced before leaving. Other devices will stay signed in.</p>
+        <div className="dialog-actions">
+          <button className="ghost" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
+          <button className="btn" disabled={busy} onClick={() => {
+            setBusy(true);
+            void auth.signOut({ keepDevice: true }).finally(() => { setBusy(false); setConfirm(false); });
+          }}>Sign out</button>
+        </div>
+      </Modal>}
       <Toast />
     </div>
   );

@@ -177,3 +177,18 @@ it("bounds a stalled current-device read even when a screen supplies its own sig
     spy.mockRestore();
   }
 });
+
+it("reads account access without caching, rejects malformed grants and revokes one id with the account session", async () => {
+  const { client, fetchMock } = api((url) => url.endsWith("/access")
+    ? Response.json({ grants: [{ id: "unverified" }], sessions: [] })
+    : new Response(null, { status: 204 }));
+  await expect(client.accountAccess(new AbortController().signal)).rejects.toThrow();
+  await client.revokeGrant("grant-1");
+  expect(fetchMock.mock.calls.map(([url, request]) => [url, request.method])).toEqual([
+    ["http://engine.test/v1/accounts/access", "GET"],
+    ["http://engine.test/v1/accounts/grants/grant-1", "DELETE"],
+  ]);
+  for (const [, request] of fetchMock.mock.calls) {
+    expect(request).toMatchObject({ cache: "no-store", redirect: "error", headers: { authorization: "Bearer tok" } });
+  }
+});

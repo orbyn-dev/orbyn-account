@@ -170,7 +170,7 @@ export function useRouter(): Router {
 
 export function Link({ to, className, children, onClick, "aria-current": ariaCurrent, ...rest }: { to: string } & Omit<React.ComponentProps<"a">, "href">) {
   const { path, navigate } = useRouter();
-  const current = path === to || (to === "/protection" && path === "/") || (to !== "/" && path.startsWith(`${to}/`));
+  const current = path === to || (to !== "/" && path.startsWith(`${to}/`));
   const hasOn = className?.split(/\s+/).includes("on") ?? false;
   const classes = [className, current && !hasOn ? "on" : ""].filter(Boolean).join(" ");
   return (

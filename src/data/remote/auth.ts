@@ -1,3 +1,4 @@
+import { accountAccess } from "../../core/account/access";
 import type { AccountStatus } from "../../generated/AccountStatus";
 import type { ApiError } from "../../generated/ApiError";
 import type { CancelAccountDeletion } from "../../generated/CancelAccountDeletion";
@@ -82,7 +83,7 @@ export function createAuthApi(options: AuthApiOptions) {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? Number(v) : v)),
-        ...(path === "/v1/devices/current" || path === "/v1/oauth/authorize" || path.startsWith("/v1/devices/approval-email") ? {
+        ...(path === "/v1/accounts/access" || path.startsWith("/v1/accounts/grants/") || path === "/v1/devices/current" || path === "/v1/oauth/authorize" || path.startsWith("/v1/devices/approval-email") ? {
           credentials: "omit", redirect: "error", cache: "no-store", referrerPolicy: "strict-origin",
         } as const : {}),
         signal,
@@ -111,6 +112,10 @@ export function createAuthApi(options: AuthApiOptions) {
   }
 
   return {
+    accountAccess: (signal: AbortSignal) =>
+      call<unknown>("GET", "/v1/accounts/access", undefined, true, false, AbortSignal.any([signal, AbortSignal.timeout(15_000)])).then(accountAccess),
+    revokeGrant: (id: string) =>
+      call<void>("DELETE", `/v1/accounts/grants/${encodeURIComponent(id)}`, undefined, true, true, AbortSignal.timeout(15_000)),
     authorizeCompute: (redirect: string, challenge: string) =>
       call<{ code: string; expires_in: number }>("POST", "/v1/oauth/authorize", {
         response_type: "code", client_id: "compute-web", redirect_uri: redirect,
