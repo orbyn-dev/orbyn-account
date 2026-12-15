@@ -105,6 +105,12 @@ const optimizer = await binaryenTool(lock.binaryen);
 try {
   run("wasm-bindgen", ["--target", "web", "--out-dir", out, join(env.CARGO_BUILD_TARGET_DIR, "wasm32-unknown-unknown/release/orbyn_wasm.wasm")]);
   const unoptimized = join(out, "orbyn_wasm_bg.wasm");
+  // Release archives embed a Git suffix in the producers section even when
+  // --version matches. CI builds the CLI from the published Cargo crate.
+  const [producers] = WebAssembly.Module.customSections(new WebAssembly.Module(readFileSync(unoptimized)), "producers");
+  if (producers && Buffer.from(producers).includes(Buffer.from(`${lock.wasmBindgen} (`))) {
+    throw new Error(`Use the same CLI as CI: cargo +${lock.rust} install wasm-bindgen-cli --version ${lock.wasmBindgen} --locked --force`);
+  }
   const optimized = join(out, "orbyn_wasm_optimized.wasm");
   const before = readFileSync(unoptimized).length;
   run(optimizer.executable, [...lock.binaryen.flags, unoptimized, "-o", optimized]);

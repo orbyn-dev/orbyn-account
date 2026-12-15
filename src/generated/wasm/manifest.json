@@ -13,7 +13,7 @@
   "files": {
     "orbyn_wasm.js": "b5e98af8d0e5b9b1df876710b008fb546efd6bdff05f5f97fa4b400e31b404a8",
     "orbyn_wasm.d.ts": "5ce5fdee7dfddadb25c174dc3cc5c1bb11e5bcbe842853321974c39aaf147ffb",
-    "orbyn_wasm_bg.wasm": "3c5cfc699981d83f9e41831ae8aa1b50434c2ed468bb05bc203da5e9b41d16f0",
+    "orbyn_wasm_bg.wasm": "df89fd32e93e4d304d3508142006ec4b0e4ba1be1f36790d76c7bb24b57bbcbe",
     "orbyn_wasm_bg.wasm.d.ts": "3e3448b1f5ea05d5ff5ae2aaa9c116a036fa9857d12ed0f02764f8528886238f"
   }
 }
