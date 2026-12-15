@@ -1,7 +1,7 @@
 import { normaliseSignupCode } from "../../core/account/signupCode";
 import { ApiFailure } from "../../core/account/errors";
-import { isAuthFailed, type ApprovalEngine, type AuthCrypto, type DeviceKeys } from "../../core/account/authCrypto";
-import { decodeBytes, encodeBytes, utf8 } from "../../lib/bytes";
+import { isAuthFailed, type ApprovalEngine, type AuthCrypto, type DeviceKeys, type PendingRegistration } from "../../core/account/authCrypto";
+import { concat, decodeBytes, encodeBytes, utf8, uuidBytes } from "../../lib/bytes";
 import { emptySyncState, type StoredSession } from "../../data/account/keyStore";
 import type { Device } from "../../generated/Device";
 import type { DeviceList } from "../../generated/DeviceList";
@@ -23,6 +23,13 @@ const toStored = (s: SessionCreated, email: string, name: string): StoredSession
   email,
   name,
 });
+
+function setupVersion(value: number): number {
+  if (!Number.isInteger(value) || value < 1 || value > 0x7fffffff) {
+    throw new ApiFailure("invalid_request", 0, "The server returned an invalid password setup version.");
+  }
+  return value;
+}
 
 function describeDevice(keys: DeviceKeys): NewDevice {
   return { name: deviceName(), platform: "web", signing_key: keys.signingKey(), agreement_key: keys.agreementKey() };
@@ -115,6 +122,7 @@ export async function signUp(services: AuthServices, input: { name: string; emai
     keys = crypto.deviceKeys.create();
     const waiting = await services.api.registerFinish({
       email,
+      ...(started.setup_version === undefined ? {} : { setup_version: setupVersion(started.setup_version) }),
       registration_upload: encodeBytes(upload),
       device: describeDevice(keys),
       device_signature: encodeBytes(keys.signRegistration(email, upload)),
@@ -408,12 +416,31 @@ export async function signIn(services: AuthServices, input: { email: string; pas
     }
     let started: Awaited<ReturnType<AuthServices["api"]["loginStart"]>>;
     let finalization: Uint8Array;
+    let registration: PendingRegistration | undefined;
+    let rotation: Parameters<AuthServices["api"]["loginFinish"]>[0]["rotation"];
     try {
-      started = await services.api.loginStart({ email, credential_request: encodeBytes(pending.request), trusted_device: trusted });
+      if (known) registration = crypto.startRegistration(password);
+      started = await services.api.loginStart({
+        email, credential_request: encodeBytes(pending.request), trusted_device: trusted,
+        ...(registration && { rotation_request: encodeBytes(registration.request) }),
+      });
       checkEntry();
       // A wrong password fails here, on the device, and nothing more is sent.
       finalization = crypto.finishLogin(pending, password, decodeBytes(started.credential_response));
+      if (known && registration && started.rotation) {
+        const version = setupVersion(started.rotation.version);
+        const upload = crypto.finishRegistration(registration, password, decodeBytes(started.rotation.registration_response));
+        // Match orbyn_auth_client::rotation_message (raw UUID, big-endian i32, raw OPAQUE upload).
+        const encodedVersion = new Uint8Array(4);
+        new DataView(encodedVersion.buffer).setInt32(0, version, false);
+        const message = concat(uuidBytes(started.login_id), encodedVersion, upload);
+        rotation = {
+          version, registration_upload: encodeBytes(upload),
+          signature: encodeBytes(known.sign("orbyn/opaque-rotation/v1", message)),
+        };
+      }
     } finally {
+      registration?.free?.();
       pending.free?.(); // also after a wrong password: the module's memory goes back whatever happened
     }
 
@@ -421,6 +448,7 @@ export async function signIn(services: AuthServices, input: { email: string; pas
     let created: SessionCreated;
     try {
       created = await services.api.loginFinish({
+        ...(rotation && { rotation }),
         login_id: started.login_id,
         credential_finalization: encodeBytes(finalization),
         device: describeDevice(keys),

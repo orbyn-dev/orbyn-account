@@ -4,6 +4,8 @@ import { FakeAuthCrypto, fakeFreed } from "../../testing/FakeAuthCrypto";
 import { createMockEngine } from "../../testing/MockEngine";
 import { KeysForAnotherAccount, signIn, signOut, signUp } from "./flows";
 import { createAuthServices } from "./auth";
+import { concat, decodeBytes, encodeBytes, utf8, uuidBytes } from "../../lib/bytes";
+import { fakeSignature } from "../../testing/fakeCrypto";
 import { signedUp } from "../../testing/signedUp";
 
 const crypto = new FakeAuthCrypto();
@@ -339,5 +341,47 @@ describe("signing out and in again on one browser", () => {
     const again = await signIn(services, SAM);
     expect(again.deviceId).not.toBe(first.deviceId);
     expect(again.deviceState).not.toBe("trusted");
+  });
+});
+
+describe("password setup rotation", () => {
+  it("signs a replacement only after authenticating on the saved device", async () => {
+    const { services } = await signedUpAndOut();
+    const start = services.api.loginStart;
+    const offer = vi.spyOn(services.api, "loginStart").mockImplementation(async body => ({
+      ...await start(body),
+      rotation: { version: 0x01020304, registration_response: encodeBytes(utf8("fake-registration-response")) },
+    }));
+    const finish = vi.spyOn(services.api, "loginFinish");
+    await expect(signIn(services, { ...SAM, password: "wrong" })).rejects.toBeDefined();
+    expect(finish).not.toHaveBeenCalled();
+    await signIn(services, SAM);
+    expect(offer.mock.calls[1]![0].rotation_request).toBe(encodeBytes(utf8("fake-registration-request")));
+    const body = finish.mock.calls[0]![0];
+    expect(body.rotation?.version).toBe(0x01020304);
+    const upload = decodeBytes(body.rotation!.registration_upload);
+    const bytes = concat(uuidBytes(body.login_id), Uint8Array.of(1, 2, 3, 4), upload);
+    expect(body.rotation?.signature).toBe(encodeBytes(fakeSignature(decodeBytes(body.device.signing_key), "orbyn/opaque-rotation/v1", bytes)));
+  });
+
+  it("keeps legacy sign-in and new devices free of replacement uploads", async () => {
+    const { services, engine } = await signedUpAndOut();
+    const finish = vi.spyOn(services.api, "loginFinish");
+    await signIn(services, SAM);
+    expect(finish.mock.calls[0]![0].rotation).toBeUndefined();
+    const fresh = createAuthServices({ keys: createMemoryKeyStore(), fetch: engine.fetch, baseUrl: "http://e.test", crypto: () => crypto, wrapSecret: async () => new Uint8Array(32).fill(4) });
+    const start = vi.spyOn(fresh.api, "loginStart");
+    await signIn(fresh, SAM);
+    expect(start.mock.calls[0]![0].rotation_request).toBeUndefined();
+  });
+
+  it.each([undefined, 2])("echoes registration version %s only when supplied", async (version) => {
+    const engine = createMockEngine();
+    const services = createAuthServices({ keys: createMemoryKeyStore(), fetch: engine.fetch, baseUrl: "http://e.test", crypto: () => crypto, wrapSecret: async () => new Uint8Array(32).fill(4) });
+    const start = services.api.registerStart;
+    vi.spyOn(services.api, "registerStart").mockImplementation(async body => ({ ...await start(body), setup_version: version }));
+    const finish = vi.spyOn(services.api, "registerFinish");
+    await signedUp(engine, services, SAM);
+    expect(finish.mock.calls[0]![0].setup_version).toBe(version);
   });
 });
