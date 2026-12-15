@@ -34,7 +34,7 @@ export function PendingScreen({ repair = false, onDone }: { repair?: boolean; on
         {(state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
           <>
             <p className="t3">
-              {auth.session?.email} is already open on another device. Open an Orbyn app or account.orbyn.dev there, go to Devices and choose Approve for this device.
+              {!repair && "This browser can’t approve devices yet. "}Open Orbyn Account for {auth.session?.email} in the browser profile you used to sign up, or use another trusted device. Go to Devices and choose Approve next to the device you want to add.
             </p>
             <p className="t3" role="status">{state.phase === "waiting" ? "Waiting for a trusted device to approve this one." : "Connecting to the trusted device…"}</p>
           </>
