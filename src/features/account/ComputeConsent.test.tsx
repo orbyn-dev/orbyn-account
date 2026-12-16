@@ -1,5 +1,5 @@
 // @vitest-environment-options {"url":"https://account.orbyn.dev/"}
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../../App";
 import { AuthProvider } from "../../state/account";
@@ -90,6 +90,9 @@ describe("Compute authorization", () => {
       });
       render(<AuthProvider services={services}><ComputeConsent replace={replace} /></AuthProvider>);
       const approve = await screen.findByRole("button", { name: "Continue to Compute" });
+      // MemoryOnlyGuard reads the unsent-zone state asynchronously when it mounts; let that settle
+      // before replacing, so the beforeunload question is armed regardless of machine load.
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
       await userEvent.click(approve);
       expect(replace.mock.results[0]?.value.prevented).toBe(true);
       expect(approve).toBeEnabled();
