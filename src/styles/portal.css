@@ -1,0 +1,1 @@
+/* Portal shell and page styles (U3). Loaded after app.css and journey.css so a screen's own rules can override legacy leftovers without touching app.css; the lead prunes dead app.css rules in U5. */
