@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -33,12 +33,28 @@ it("shows staging and moves heading focus without claiming key receipt", async (
   vi.stubEnv("VITE_ENGINE_URL", "https://api-staging.orbyn.dev");
   const { a } = await createRig();
   render(<App auth={a.services} />);
-  await waitFor(() => expect(screen.getByRole("heading", { name: "Your account" })).toHaveFocus());
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Account" })).toHaveFocus());
   expect(screen.getByText("Staging")).toBeVisible();
   await userEvent.click(screen.getByRole("link", { name: "Check sync" }));
   await waitFor(() => expect(screen.getByRole("heading", { name: "Encrypted data" })).toHaveFocus());
   expect(screen.getByText(/Sync status unknown/)).toBeVisible();
   expect(screen.queryByText(/Sync ready/)).toBeNull();
+});
+
+it("Escape closes the grant dialog without revoking and returns focus to the page heading", async () => {
+  window.history.replaceState(null, "", "/apps");
+  const { a } = await createRig();
+  vi.spyOn(a.services.api, "accountAccess").mockResolvedValue({ grants: [grant], sessions: [] });
+  const revoke = vi.spyOn(a.services.api, "revokeGrant").mockResolvedValue();
+  render(<App auth={a.services} />);
+  await userEvent.click(await screen.findByRole("button", { name: "Review access" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+  expect(within(dialog).getByText(grant.origin)).toBeVisible();
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(revoke).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Linked apps" })).toHaveFocus());
 });
 
 it("revokes only the selected grant and reloads access from Engine", async () => {

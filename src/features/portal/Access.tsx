@@ -1,12 +1,14 @@
 import { useDeletionPaused } from "../../state/deletionNotice";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { AccountAccess, Grant } from "../../core/account/access";
 import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
-import { Link } from "../../state/router";
+import { Button } from "../../ui/primitives/controls";
+import { Dialog } from "../../ui/primitives/Dialog";
 import { Icon } from "../../ui/primitives/Icon";
-import { Modal } from "../../ui/primitives/Modal";
+import { PageHeader } from "../../ui/primitives/EmptyState";
 import { ReauthCancelled, useReauth } from "../account";
+import { ActionLink, PortalRow, PortalSection } from "./parts";
 
 function useAccess() {
   const { services, session } = useAuth()!;
@@ -48,13 +50,13 @@ function useAccess() {
   }, [attempt, services, session]);
   const active = result?.owner === session && result.attempt === attempt ? result : undefined;
   const retry = () => setAttempt((n) => n + 1);
-  const notice = active?.problem ? <p role="alert">{active.problem} <button className="link-btn" onClick={retry}>Retry</button></p>
-    : !active ? <p role="status">Checking account access…</p> : null;
+  const notice = active?.problem ? (
+    <div role="alert" className="portal-notice">
+      <span>{active.problem}</span>
+      <Button tone="quiet" small onClick={retry}>Retry</Button>
+    </div>
+  ) : !active ? <p role="status" className="portal-notice">Checking account access…</p> : null;
   return { access: active?.access, retry, notice };
-}
-
-function Row({ title, detail, children }: { title: string; detail: string; children?: ReactNode }) {
-  return <div className="journey-row"><div><strong>{title}</strong><p>{detail}</p></div>{children}</div>;
 }
 
 export function SessionHistory() {
@@ -69,10 +71,12 @@ export function SessionHistory() {
     return () => { active = false; };
   }, [services, session]);
   return <section aria-label="Active sessions">
-    <h2>Active sessions</h2>{notice}
-    {access?.sessions.map((s) => <Row key={s.id} title={s.current ? "This browser" : names.get(s.device_id) ?? "Other device"}
-      detail={`Last active ${new Date(s.last_seen_at).toLocaleString()} · Expires ${new Date(s.expires_at).toLocaleString()}`} />)}
-    {access && <button className="link-btn" onClick={retry}>Refresh sessions</button>}
+    <div className="bh"><h2>Active sessions</h2></div>{notice}
+    <div className="portal-rows">
+      {access?.sessions.map((s) => <PortalRow key={s.id} title={s.current ? "This browser" : names.get(s.device_id) ?? "Other device"}
+        detail={`Last active ${new Date(s.last_seen_at).toLocaleString()} · Expires ${new Date(s.expires_at).toLocaleString()}`} />)}
+    </div>
+    {access && <div className="portal-actions"><Button tone="quiet" small onClick={retry}>Refresh sessions</Button></div>}
   </section>;
 }
 
@@ -117,26 +121,31 @@ export function LinkedApps() {
     }
   }
   return <>
-    <h1>Linked apps</h1><p>Review access granted to other apps.</p>
-    {paused && <p role="status">Cancel scheduled deletion before revoking access.</p>}
-    {message && <p role="status">{message}</p>}{notice}
-    {access?.grants.length === 0 && <p>No active grants.</p>}
-    {access?.grants.map((g) => <Row key={g.id} title={appName(g)} detail={`${permissions(g)} · Expires ${new Date(g.expires_at).toLocaleString()}`}>
-      <button className="ghost" onClick={() => { select(g.id); setMessage(""); }}>Review access</button>
-    </Row>)}
-    {access && <button className="link-btn" onClick={retry}>Refresh access</button>}
-    {selected && !prompt && <Modal label={confirming ? "Revoke access?" : appName(selected)} onClose={() => { if (!busy) close(); }}>
-      <h2>{confirming ? `Revoke access for ${appName(selected)}?` : appName(selected)}</h2>
+    <div className="portal-page">
+      <PageHeader title="Linked apps" sub="Review access granted to other apps." />
+      <div className="pad portal-pad">
+        {paused && <p role="status" className="portal-notice">Cancel scheduled deletion before revoking access.</p>}
+        {message && <p role="status" className="portal-notice">{message}</p>}{notice}
+        {access?.grants.length === 0 && <p>No active grants.</p>}
+        <div className="portal-rows">
+          {access?.grants.map((g) => <PortalRow key={g.id} title={appName(g)} detail={`${permissions(g)} · Expires ${new Date(g.expires_at).toLocaleString()}`}>
+            <Button tone="quiet" small onClick={() => { select(g.id); setMessage(""); }}>Review access</Button>
+          </PortalRow>)}
+        </div>
+        {access && <div className="portal-actions"><Button tone="quiet" small onClick={retry}>Refresh access</Button></div>}
+      </div>
+    </div>
+    {selected && !prompt && <Dialog className="portal-dialog" title={confirming ? `Revoke access for ${appName(selected)}?` : appName(selected)} onClose={() => { if (!busy) close(); }} busy={busy}
+      footer={<>
+        <Button onClick={close} disabled={busy} data-dialog-focus>Cancel</Button>
+        <Button tone="danger" busy={busy} disabled={paused || !!problem} onClick={() => confirming ? void revoke(selected) : confirm(true)}>Revoke access</Button>
+      </>}>
       <p>{selected.origin}</p><p>{permissions(selected)}</p>
       {selected.client_id === "compute-web" && selected.scope === "compute:read" &&
         <p>{confirming ? "Running jobs are unaffected." : "This grant cannot start jobs, control machines or read device keys."}</p>}
       <p>Revoking removes only this grant. Other grants stay active and the app can request new access.</p>
       {problem && <p role="alert">{problem}</p>}
-      <div className="dialog-actions">
-        <button className="ghost" disabled={busy} onClick={close}>Cancel</button>
-        <button className="btn" disabled={busy || paused || !!problem} onClick={() => confirming ? void revoke(selected) : confirm(true)}>Revoke access</button>
-      </div>
-    </Modal>}
+    </Dialog>}
     {prompt}
   </>;
 }
@@ -151,22 +160,47 @@ export function Overview() {
     }, () => undefined);
     return () => { live = false; };
   }, [services, session]);
-  return <>
-    <h1>Your account</h1><p>{session?.email}</p>
-    <h2>Account activity</h2>
-    <Row title="This browser" detail="Account web · Signed in"><Link className="ghost" to="/devices"><Icon name="laptop" />Devices</Link></Row>
-    <Row title="Linked apps" detail="Check permissions and revoke access."><Link className="ghost" to="/apps">Review</Link></Row>
-    <Row title="Sign-in protection" detail={factor === undefined ? "Review your sign-in settings." : factor ? "Two-factor authentication on" : "Password only"}><Link className="ghost" to="/protection">Manage</Link></Row>
-    <Row title="Encrypted data" detail="Signing in does not confirm key receipt."><Link className="ghost" to="/encrypted-data">Check sync</Link></Row>
-  </>;
+  return (
+    <div className="portal-page">
+      <PageHeader title="Account" sub={session?.email} />
+      <div className="pad portal-pad">
+        <PortalSection title="Account activity">
+          <PortalRow title="This browser" detail="Account web · Signed in">
+            <ActionLink to="/devices" icon={<Icon name="laptop" />}>Devices</ActionLink>
+          </PortalRow>
+          <PortalRow title="Linked apps" detail="Check permissions and revoke access.">
+            <ActionLink to="/apps">Review</ActionLink>
+          </PortalRow>
+          <PortalRow title="Sign-in protection" detail={factor === undefined ? "Review your sign-in settings." : factor ? "Two-factor authentication on" : "Password only"}>
+            <ActionLink to="/protection">Manage</ActionLink>
+          </PortalRow>
+          <PortalRow title="Encrypted data" detail="Signing in does not confirm key receipt.">
+            <ActionLink to="/encrypted-data">Check sync</ActionLink>
+          </PortalRow>
+        </PortalSection>
+      </div>
+    </div>
+  );
 }
 
 export function EncryptedData() {
-  return <>
-    <h1>Encrypted data</h1><p>Each app checks its own data. Account can’t verify whether another app has received its keys and opened your data.</p>
-    <Row title="Planner" detail="Sync status unknown. Open Planner and check the latest change on this device." />
-    <Row title="Compute" detail="Key status unknown. Check in Compute. Worker access is separate." />
-    <h2>Missing a key?</h2><p>Keep any device that can still open your data signed in. In Devices, choose Connect encrypted data for the other device and compare both screens. Signing in again cannot recover missing keys.</p>
-    <div className="dialog-actions"><Link className="ghost" to="/protection">Review protection</Link><Link className="btn" to="/devices">Devices</Link></div>
-  </>;
+  return (
+    <div className="portal-page">
+      <PageHeader title="Encrypted data" />
+      <div className="pad portal-pad">
+        <p>Each app checks its own data. Account can’t verify whether another app has received its keys and opened your data.</p>
+        <div className="portal-rows">
+          <PortalRow title="Planner" detail="Sync status unknown. Open Planner and check the latest change on this device." />
+          <PortalRow title="Compute" detail="Key status unknown. Check in Compute. Worker access is separate." />
+        </div>
+        <PortalSection title="Missing a key?">
+          <p>Keep any device that can still open your data signed in. In Devices, choose Connect encrypted data for the other device and compare both screens. Signing in again cannot recover missing keys.</p>
+        </PortalSection>
+        <div className="portal-actions portal-actions-end">
+          <ActionLink to="/protection" tone="secondary">Review protection</ActionLink>
+          <ActionLink to="/devices" tone="primary">Devices</ActionLink>
+        </div>
+      </div>
+    </div>
+  );
 }

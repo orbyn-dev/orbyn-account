@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -100,16 +100,27 @@ describe("Two-factor sign-in on the account portal (/protection/two-factor)", ()
     await userEvent.click(done);
     expect(await screen.findByText("On · authenticator app")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
-    const dialog = screen.getByRole("dialog", { name: "Turn off two-factor" });
+    const dialog = screen.getByRole("dialog", { name: "Turn off two-factor?" });
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(within(dialog).getByText("Signing in on a new device will only need your password. Your recovery codes stop working.")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(engine.accounts.get(SAM.email)!.totp?.enabled).toBe(true);
   });
 
+  it("Escape closes the turn-off dialog and leaves two-factor on", async () => {
+    await open({ twoFactor: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Turn off" }));
+    const dialog = screen.getByRole("dialog", { name: "Turn off two-factor?" });
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(engine.accounts.get(SAM.email)!.totp?.enabled).toBe(true);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Two-factor sign-in" })).toHaveFocus());
+  });
+
   it("Turn off with an old sign-in asks Confirm it’s you first, and turns it off after the password", async () => {
     await open({ twoFactor: true, aged: true });
     await userEvent.click(await screen.findByRole("button", { name: "Turn off" }));
-    await userEvent.click(within(screen.getByRole("dialog", { name: "Turn off two-factor" })).getByRole("button", { name: "Turn off" }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Turn off two-factor?" })).getByRole("button", { name: "Turn off" }));
     const ask = await screen.findByRole("dialog", { name: "Confirm it’s you" });
     expect(within(ask).getByText("To turn off two-factor")).toBeInTheDocument();
     expect(engine.accounts.get(SAM.email)!.totp?.enabled).toBe(true);

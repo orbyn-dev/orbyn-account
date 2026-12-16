@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -106,6 +106,24 @@ describe("the Orbyn Account portal", () => {
     await open("/delete-account");
     expect(await screen.findByRole("heading", { name: "Delete account" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete account…" })).toBeInTheDocument();
+  });
+
+  it("shows the signed-in account in the portal sidebar", async () => {
+    await open("/protection");
+    const aside = await screen.findByRole("complementary", { name: "Account" });
+    expect(within(aside).getByText(SAM.email)).toBeVisible();
+    expect(within(aside).getByText("Orbyn account")).toBeVisible();
+  });
+
+  it("Escape closes the sign-out dialog without signing out and returns focus to the page heading", async () => {
+    const services = await open("/protection");
+    await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    const dialog = await screen.findByRole("dialog", { name: "Sign out of this browser?" });
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(services.tokens.getSession()).not.toBeNull();
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Protection" })).toHaveFocus());
   });
 
   it("Sign out asks for confirmation and signs this device out", async () => {
