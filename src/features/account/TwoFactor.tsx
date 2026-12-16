@@ -52,7 +52,7 @@ function CodesStep({ codes, saved, onSaved }: { codes: string[]; saved: boolean;
       </div>
       {note && <p className="t3 small" role="status">{note}</p>}
       <label className="small save-check">
-        <input type="checkbox" checked={saved} onChange={(e) => onSaved(e.target.checked)} data-dialog-focus />
+        <input type="checkbox" className="check" checked={saved} onChange={(e) => onSaved(e.target.checked)} data-dialog-focus />
         I’ve saved these codes
       </label>
     </>

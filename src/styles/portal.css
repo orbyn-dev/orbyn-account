@@ -1,4 +1,5 @@
-/* Portal shell and page styles (U3). Loaded after app.css and journey.css so a screen's own rules can override legacy leftovers without touching app.css; the lead prunes dead app.css rules in U5. */
+/* Portal shell and page styles (U3). Loaded after app.css and journey.css so the portal can override shared
+   journey rules; dead legacy app.css rules were pruned in U5. */
 
 /* ── Shell: the Account Designs app frame — a 224 px sidebar beside the sheet ───────────────── */
 .account-journey:has(.portal-shell) { background: var(--color-sidebar); }
@@ -56,22 +57,8 @@
 .portal-page .input { height: var(--sp-40); }
 .tf-field { max-width: var(--sp-320); }
 
-/* Bridge until U5 removes it: before U4 scoped journey.css, its broad `.account-journey :is(.btn,.ghost)`
-   rule gave every button the old 40 px height. These re-assert the app.css Button and dialog geometry for
-   portal controls/dialogs; they duplicate the scoped journey.css values and are safe to delete in U5. */
-.portal-page .btn,
-.portal-dialog .btn {
-  min-height: var(--sp-32); padding: 0 var(--sp-14); border-radius: var(--r-9);
-  gap: var(--sp-6); font-size: var(--fs-13); white-space: nowrap;
-}
-.portal-page .btn-small,
-.portal-dialog .btn-small { min-height: var(--sp-28); padding: 0 var(--sp-10); }
-.portal-page .dialog-foot .btn,
-.portal-dialog .dialog-foot .btn { min-height: var(--sp-30); padding: 0 var(--sp-12); }
-.portal-page .dialog-head h2,
-.portal-dialog .dialog-head h2 { margin: 0; font-size: var(--fs-16); }
-.portal-page .dialog-body p,
-.portal-dialog .dialog-body p { color: var(--color-muted); }
+/* U5: the earlier button/dialog geometry bridge was removed once U4 scoped journey.css; the native
+   app.css Button and dialog primitives now own those sizes app-wide. */
 
 @media (max-width: 767px) {
   .portal-shell { display: block; min-height: 0; }
