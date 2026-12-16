@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { BusyButton } from "../../ui/primitives/BusyButton";
 import { Icon } from "../../ui/primitives/Icon";
+import { Button } from "../../ui/primitives/controls";
 import { deleteIntent } from "../../state/deletionNotice";
 import { KeysForAnotherAccount, SecondFactorNeeded, signIn, signUp, type PendingSignUp } from "../../state/services/flows";
 import { CryptoProblem } from "./CryptoProblem";
@@ -14,13 +15,13 @@ import { StartOver } from "./StartOver";
 function Landing({ go }: { go: (s: AuthScreen) => void }) {
   return (
     <div className="public">
-      <h1>Welcome to Orbyn</h1>
+      <h1 data-page-title>Welcome to Orbyn</h1>
       <p>
         Use your Orbyn account on this browser.
       </p>
       <div className="public-actions">
-        <button type="button" className="btn" onClick={() => go("signin")}>Sign in</button>
-        <button type="button" className="ghost" onClick={() => go("signup")}>Create an account</button>
+        <Button tone="primary" onClick={() => go("signin")}>Sign in</Button>
+        <Button onClick={() => go("signup")}>Create an account</Button>
       </div>
     </div>
   );
@@ -71,7 +72,6 @@ function CheckEmail({ pending, onBack, onDone, onInviteRejected, onSignIn }: { p
   const limited = engineLimited || recent.length >= RESENDS_PER_HOUR;
   const entered = normaliseSignupCode(code);
   const ready = entered.length === SIGNUP_CODE_LENGTH;
-  const [focused, setFocused] = useState(true);
   const [wrong, setWrong] = useState(false);
 
   const verify = async (event: FormEvent) => {
@@ -120,19 +120,21 @@ function CheckEmail({ pending, onBack, onDone, onInviteRejected, onSignIn }: { p
   return (
     <form className="authcard step-card" onSubmit={(e) => void verify(e)} aria-label="Check your inbox" noValidate>
       <StepBar step={3} label="Check your email" />
-      <h1 className="auth-title">Check your inbox</h1>
+      <h1 className="auth-title" data-page-title>Check your inbox</h1>
       {inviteRejected && (
         <div className="banner warn" role="alert">
           <Icon name="alert" small />
           <span>{INVITE_REFUSED}</span>
-          <span className="end"><button type="button" className="ghost sm" onClick={onInviteRejected}>Back to the form</button></span>
+          <span className="end"><Button small onClick={onInviteRejected}>Back to the form</Button></span>
         </div>
       )}
       <p className="t3">Enter the 8-character code we emailed to {pending.email}. It works for 30 minutes.</p>
       {/* One field, grouped like K7QM-R4TW: paste with or without the hyphen or spaces, capitals, case ignored (Account Designs pv-signup-code). */}
-      <div className={`cfield${wrong ? " err" : focused ? " on" : ""}`} role="group" aria-label="8-character code">
+      <div className="field" role="group" aria-label="8-character code">
+        <label htmlFor="su-code">Code</label>
         <input
           id="su-code"
+          className="input mono-input code-input"
           aria-label="Code"
           inputMode="text"
           autoCapitalize="characters"
@@ -141,34 +143,34 @@ function CheckEmail({ pending, onBack, onDone, onInviteRejected, onSignIn }: { p
           spellCheck={false}
           placeholder="ABCD-EFGH"
           value={formatSignupCode(code)}
+          aria-invalid={wrong || undefined}
+          aria-describedby={error ? "su-code-error" : undefined}
           onChange={(e) => {
             setCode(formatSignupCode(e.target.value));
             setWrong(false);
             setError(null);
           }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           autoFocus
         />
+        {error && <span id="su-code-error" className="field-error" role="alert">{error}</span>}
       </div>
-      {error && <span className="err" role="alert">{error}</span>}
       {limited && (
         <div className="banner warn" role="status">
           <Icon name="alert" small />
           You’ve asked for several codes. Try again later, or check your spam folder.
         </div>
       )}
-      <BusyButton type="submit" className="btn lg" busy={busy} disabled={!ready} idle="Verify" working="Checking…" />
+      <BusyButton type="submit" className="btn btn-primary lg" busy={busy} disabled={!ready} idle="Verify" working="Checking…" />
       {/* Throttled: the banner above says so and the resend line is muted, with nothing to press. Otherwise a countdown, then the link. */}
       {limited ? (
         <span className="t3 small">Send a new code · not available right now</span>
       ) : wait > 0 ? (
         <span className="t3 small">Send a new code in {seconds}</span>
       ) : (
-        <button type="button" className="link-btn small" onClick={() => void resend()}>Send a new code</button>
+        <Button tone="quiet" small onClick={() => void resend()}>Send a new code</Button>
       )}
       <span className="t3 small">
-        Wrong address? <button type="button" className="link-btn link" onClick={onBack}>Change email</button>
+        Wrong address? <Button tone="quiet" small onClick={onBack}>Change email</Button>
       </span>
     </form>
   );
@@ -179,20 +181,19 @@ export function NoMemory() {
   return (
     <div className="authcard keys-card" role="alert" aria-label="This browser can’t create an Orbyn account">
       <span className="pv-red"><Icon name="alert" size={22} /></span>
-      <h1 className="keys-title">This browser can’t create an Orbyn account</h1>
+      <h1 className="keys-title" data-page-title>This browser can’t create an Orbyn account</h1>
       <span className="t2">Orbyn has to keep your encryption keys, and this browser won’t store them or hold them in memory. Nothing was created.</span>
       <span className="t3 pv-text">This often means WebAssembly is turned off or blocked. Try another browser, or turn off any setting that blocks it.</span>
       <div className="pv-stack">
-        <button
-          type="button"
-          className="ghost lg"
+        <Button
+          className="lg"
+          icon={<Icon name="copy" small />}
           onClick={() => {
             void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
           }}
         >
-          <Icon name="copy" small />
           Copy this page’s address
-        </button>
+        </Button>
       </div>
       <span className="t3 small">Your email wasn’t verified or saved, so you can start again in another browser.</span>
     </div>
@@ -251,28 +252,34 @@ function SignUp({ go }: { go: (s: AuthScreen) => void }) {
     <form className="authcard" onSubmit={submit} aria-label="Create your account" noValidate hidden={pending !== null}>
       <StepBar step={2} label="Email and password" />
       <span className="st ok"><i className="sd" />Invite accepted</span>
-      <h1 className="auth-title">Create your account</h1>
+      <h1 className="auth-title" data-page-title>Create your account</h1>
       {rejected && (
         <div className="banner warn" role="alert">
           <Icon name="alert" small />
           <span>{INVITE_REFUSED}</span>
-          <span className="end"><button type="button" className="ghost sm" onClick={backToCode}>Back to the form</button></span>
+          <span className="end"><Button small onClick={backToCode}>Back to the form</Button></span>
         </div>
       )}
-      <div className="form" style={{ width: "auto" }}>
-        <label htmlFor="su-name">Name (optional)</label>
-        <input id="su-name" className="input" autoComplete="name" placeholder="What should we call you?" value={name} onChange={(e) => setName(e.target.value)} />
-        <label htmlFor="su-email">Email</label>
-        <input id="su-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="su-password">Password</label>
-        <input id="su-password" className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <div className="form">
+        <div className="field">
+          <label htmlFor="su-name">Name (optional)</label>
+          <input id="su-name" className="input" autoComplete="name" placeholder="What should we call you?" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="su-email">Email</label>
+          <input id="su-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="su-password">Password</label>
+          <input id="su-password" className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
       </div>
       <p className="t3 small">Your password never leaves this device. Orbyn checks it without ever seeing it. We email a code to confirm your address.</p>
       <CryptoProblem />
       {error && <p className="err" role="alert">{error}</p>}
-      <button type="submit" className="btn" disabled={busy || !email.trim() || password.length < 8}>
+      <Button type="submit" tone="primary" className="lg" disabled={busy || !email.trim() || password.length < 8}>
         {busy ? "Creating your account…" : "Continue with a password"}
-      </button>
+      </Button>
     </form>
     </>
   );
@@ -358,9 +365,9 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
     const ready = recovery ? factor.trim().length >= 5 : factor.replace(/\D/g, "").length === 6;
     return (
       <form className="authcard" onSubmit={(e) => void finishSecond(e)} aria-label="Two-factor code" noValidate>
-        <h1 className="auth-title">{recovery ? "Use a recovery code" : "Two-factor authentication"}</h1>
+        <h1 className="auth-title" data-page-title>{recovery ? "Use a recovery code" : "Two-factor authentication"}</h1>
         <p className="t3">{recovery ? "Enter one of your recovery codes. Each works once and cannot unlock encrypted data." : "Enter the six-digit code from your authenticator app."}</p>
-        <div className="form" style={{ width: "auto" }}>
+        <div className="field">
           <label htmlFor="si-factor">{recovery ? "Recovery code" : "Code"}</label>
           <input
             id="si-factor"
@@ -376,12 +383,12 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
           />
         </div>
         {error && <p className="err" role="alert">{error}</p>}
-        <button type="submit" className="btn" disabled={busy || !ready}>{busy ? "Checking…" : "Continue"}</button>
+        <Button type="submit" tone="primary" className="lg" disabled={busy || !ready}>{busy ? "Checking…" : "Continue"}</Button>
         <span className="t3 small">
-          <button type="button" className="link-btn" onClick={() => { setRecovery(!recovery); setFactor(""); setError(null); }}>
+          <Button tone="quiet" small onClick={() => { setRecovery(!recovery); setFactor(""); setError(null); }}>
             {recovery ? "Use a code from the app" : "Use a recovery code"}
-          </button>{" "}
-          · <button type="button" className="link-btn" onClick={stopSecond}>Cancel</button>
+          </Button>{" "}
+          · <Button tone="quiet" small onClick={stopSecond}>Cancel</Button>
         </span>
       </form>
     );
@@ -390,11 +397,11 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
   if (foreign) {
     return (
       <div className="authcard" role="alertdialog" aria-modal="true" aria-label="Sign in to a different account" aria-describedby="foreign-keys">
-        <h1 className="auth-title">Sign in to a different account?</h1>
+        <h1 className="auth-title" data-page-title>Sign in to a different account?</h1>
         <p id="foreign-keys" className="t3">{foreign.message}</p>
         <div className="dialog-actions">
-          <button type="button" className="ghost" data-autofocus onClick={() => setForeign(null)}>Cancel</button>
-          <button type="button" className="btn" disabled={busy} onClick={() => { setForeign(null); void attempt(true); }}>Sign in anyway</button>
+          <Button autoFocus onClick={() => setForeign(null)}>Cancel</Button>
+          <Button tone="primary" disabled={busy} onClick={() => { setForeign(null); void attempt(true); }}>Sign in anyway</Button>
         </div>
       </div>
     );
@@ -402,27 +409,29 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
 
   return (
     <form className="authcard" onSubmit={submit} aria-label="Sign in" noValidate>
-      <h1 className="auth-title">Sign in</h1>
+      <h1 className="auth-title" data-page-title>Sign in</h1>
       <p>Check the account and environment before continuing.</p>
-      <div className="form" style={{ width: "auto" }}>
-        <label htmlFor="si-email">Email</label>
-        <input id="si-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="si-password">Password</label>
-        <input id="si-password" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <div className="form">
+        <div className="field">
+          <label htmlFor="si-email">Email</label>
+          <input id="si-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="si-password">Password</label>
+          <input id="si-password" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
       </div>
       <CryptoProblem />
       {error && <p className="err" role="alert">{error}</p>}
-      <button type="submit" className="btn" disabled={busy || !email.trim() || !password}>
+      <Button type="submit" tone="primary" className="lg" disabled={busy || !email.trim() || !password}>
         {busy ? "Signing in…" : "Sign in"}
-      </button>
+      </Button>
       <span className="t3 small">
-        New here? <button type="button" className="link-btn" onClick={() => go("signup")}>Create an account</button> ·{" "}
-        <button type="button" className="link-btn" onClick={() => go("cant")}>Forgot your password?</button>
+        New here? <Button tone="quiet" small onClick={() => go("signup")}>Create an account</Button> ·{" "}
+        <Button tone="quiet" small onClick={() => go("cant")}>Forgot your password?</Button>
       </span>
       {auth.overlay && (
-        <button type="button" className="link-btn quiet-link" onClick={auth.closeAuth}>
-          Back to account
-        </button>
+        <Button tone="quiet" small onClick={auth.closeAuth}>Back to account</Button>
       )}
     </form>
   );
@@ -431,10 +440,10 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
 function CantSignIn({ go }: { go: (s: AuthScreen) => void }) {
   return (
     <div className="authcard" role="group" aria-label="Trouble signing in?">
-      <h1 className="auth-title">Trouble signing in?</h1>
+      <h1 className="auth-title" data-page-title>Trouble signing in?</h1>
       <p>Check your email address and environment. Enter your password first. If you lost your authenticator, use a saved recovery code at the next step.</p>
       <p>An email code cannot replace either step. Keep any device that can still open encrypted data signed in.</p>
-      <button type="button" className="ghost" onClick={() => go("signin")}>Back to sign in</button>
+      <Button onClick={() => go("signin")}>Back to sign in</Button>
     </div>
   );
 }

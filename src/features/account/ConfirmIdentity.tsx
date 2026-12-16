@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { Icon } from "../../ui/primitives/Icon";
 import { BusyButton } from "../../ui/primitives/BusyButton";
-import { Modal } from "../../ui/primitives/Modal";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { Button } from "../../ui/primitives/controls";
 import { useAuth } from "../../state/account";
 import { SecondFactorNeeded, confirmIdentity } from "../../state/services/flows";
 import { describeError } from "./messages";
@@ -37,6 +38,13 @@ export function ConfirmIdentity({ subject, onConfirmed, onCancel }: { subject?: 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  /** The alert that the last attempt produced: a validation error keeps the password and takes focus. */
+  const problemRef = useRef<HTMLParagraphElement>(null);
+  const wrongRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (problem?.kind === "wrong") wrongRef.current?.focus();
+    else if (problem) problemRef.current?.focus();
+  }, [problem]);
 
   const waitUntil = problem?.kind === "throttled" ? problem.until : 0;
   useEffect(() => {
@@ -50,8 +58,8 @@ export function ConfirmIdentity({ subject, onConfirmed, onCancel }: { subject?: 
   }, [waitUntil]);
 
   const throttled = waitUntil > now;
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
     if (busy || throttled || password === "") return;
     setBusy(true);
     setProblem(null);
@@ -86,48 +94,53 @@ export function ConfirmIdentity({ subject, onConfirmed, onCancel }: { subject?: 
   };
 
   return (
-    <Modal label="Confirm it’s you" onClose={busy ? () => undefined : cancel}>
+    <Dialog
+      title="Confirm it’s you"
+      onClose={busy ? () => undefined : cancel}
+      footer={
+        <>
+          <Button disabled={busy} onClick={cancel}>Cancel</Button>
+          <BusyButton
+            type="button"
+            busy={busy}
+            idle={problem?.kind === "network" ? "Try again" : "Confirm"}
+            working="Checking…"
+            className="btn btn-primary"
+            disabled={password === "" || throttled}
+            onClick={() => void submit()}
+          />
+        </>
+      }
+    >
       <form onSubmit={(e) => void submit(e)} aria-label="Confirm it’s you" className="reauth-form">
-        <b className="card-title">Confirm it’s you</b>
         <p className="t2">Enter your password to continue.</p>
         {subject && <p className="reauth-subject t2"><Icon name="shield" small /> {subject}</p>}
         {problem?.kind === "throttled" && throttled && (
-          <p className="reauth-note" role="alert"><Icon name="clock" small /> Too many attempts. Try again {retryText(Math.ceil((waitUntil - now) / 1000))}.</p>
+          <p className="reauth-note" role="alert" tabIndex={-1} ref={problemRef}><Icon name="clock" small /> Too many attempts. Try again {retryText(Math.ceil((waitUntil - now) / 1000))}.</p>
         )}
         {problem?.kind === "network" && (
-          <p className="reauth-note bad" role="alert"><Icon name="alert" small /> Couldn’t reach Orbyn. Check your connection and try again. Nothing was changed.</p>
+          <p className="reauth-note bad" role="alert" tabIndex={-1} ref={problemRef}><Icon name="alert" small /> Couldn’t reach Orbyn. Check your connection and try again. Nothing was changed.</p>
         )}
-        <div className="fld">
+        <div className="field">
           <label htmlFor="reauth-password">Password</label>
           <input
             id="reauth-password"
-            className={problem?.kind === "wrong" ? "input bad" : "input"}
+            className="input"
             type="password"
             autoComplete="current-password"
-            data-autofocus
+            data-dialog-focus
             value={password}
             disabled={busy}
             aria-invalid={problem?.kind === "wrong" || undefined}
             aria-describedby={problem?.kind === "wrong" ? "reauth-wrong" : undefined}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {problem?.kind === "wrong" && <small id="reauth-wrong" className="err" role="alert">That isn’t your password. Check it and try again.</small>}
+          {problem?.kind === "wrong" && <small id="reauth-wrong" className="field-error" role="alert" tabIndex={-1} ref={wrongRef}>That isn’t your password. Check it and try again.</small>}
         </div>
-        {problem?.kind === "other" && <p className="err" role="alert">{problem.message}</p>}
+        {problem?.kind === "other" && <p className="err" role="alert" tabIndex={-1} ref={problemRef}>{problem.message}</p>}
         <p className="t3 small">You won’t be asked again if you signed in within the last 10 minutes.</p>
-        <div className="dialog-actions">
-          <button type="button" className="ghost" disabled={busy} onClick={cancel}>Cancel</button>
-          <BusyButton
-            busy={busy}
-            idle={problem?.kind === "network" ? "Try again" : "Confirm"}
-            working="Checking…"
-            className="btn"
-            disabled={password === "" || throttled}
-            onClick={(e) => void submit(e as unknown as FormEvent)}
-          />
-        </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
 

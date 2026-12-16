@@ -29,7 +29,23 @@
 }
 .journey-shell > aside { background: var(--color-sidebar); border-right: 1px solid var(--color-border); }
 .journey-shell nav { display: flex; flex-direction: column; padding: 28px 16px; gap: 5px; }
-.journey-shell nav :is(a,button), .account-journey :is(.btn,.ghost) {
+.journey-shell nav :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  height: auto;
+  min-height: 40px;
+  border-radius: 10px;
+  max-width: 100%;
+  white-space: normal;
+  font-size: 14px;
+  font-weight: 500;
+}
+/* Legacy bare controls only (a .ghost, or a .btn with no btn-* tone). Button/LinkButton tones
+   (btn-primary, btn-small, …) keep the native geometry from app.css: 32/28 px, 30 px footer rows. */
+.account-journey .ghost, .account-journey .btn:not([class*="btn-"]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -94,7 +110,7 @@
   white-space: normal;
   outline: none;
 }
-.account-journey h2 { font-size: 15px; font-weight: 500; margin-top: 14px; }
+.account-journey h2:not(.dialog-head h2) { font-size: 15px; font-weight: 500; margin-top: 14px; }
 .account-journey p:not(.err,[role="alert"]) { color: var(--color-textSoft); line-height: 1.55; }
 .journey-row { padding: 16px 0; border-bottom: 1px solid var(--color-border); gap: 14px; }
 .journey-row > div { flex: 1 1 160px; min-width: 0; }
@@ -110,6 +126,14 @@
   .journey-main, .account-journey .public-page { margin: 26px auto; }
   .journey-row { align-items: flex-start; gap: 10px; }
   .journey-row :is(button,a), .account-journey .public-actions button { width: 100%; }
+  /* Below 720 px the actions stack: a footer, a public action row, a key list's buttons. */
+  .account-journey :is(.dialog-foot, .dialog-actions, .public-actions, .pv-stack) { flex-direction: column; align-items: stretch; }
+  .account-journey :is(.dialog-foot, .dialog-actions, .public-actions, .pv-stack) > * { width: 100%; }
+  .account-journey .keys-card.start-over .pv-stack { flex-direction: column; }
+  .account-journey .pv-waitrow { flex-wrap: wrap; }
+  .account-journey .pv-end { flex-wrap: wrap; margin-left: 0; width: 100%; }
+  .account-journey .pv-end > * { flex: 1 1 auto; }
+  .account-journey .so-cols { grid-template-columns: minmax(0, 1fr); }
   .account-journey :is(.kv,.srow,.ctl,.bh) { flex-wrap: wrap; min-width: 0; height: auto !important; row-gap: 8px; }
   .account-journey :is(.kv,.srow,.ctl) > * { min-width: 0; white-space: normal; }
 }
@@ -124,4 +148,25 @@
   background: var(--color-warnSoft);
   border-radius: 13px;
   padding: 18px;
+}
+
+/* Native controls and page pieces inside the journey (U4). */
+.account-journey .repair-notice { position: fixed; top: var(--sp-12); right: var(--sp-12); z-index: 60; max-width: var(--sp-320); gap: var(--sp-8); }
+.account-journey .auth-problem { position: fixed; top: var(--sp-8); left: var(--sp-16); right: var(--sp-16); z-index: 60; }
+.account-journey .qr { width: var(--sp-176); height: var(--sp-176); flex: none; background: var(--qr-paper); border-radius: var(--r-8); }
+.account-journey .qr path { fill: var(--qr-ink); }
+.account-journey .qr-pair { display: flex; gap: var(--sp-16); align-items: flex-start; flex-wrap: wrap; }
+.account-journey .qr-key { display: flex; flex-direction: column; gap: var(--sp-6); min-width: 0; }
+.account-journey .secret-key { word-break: break-all; }
+.account-journey .recovery-codes { list-style: none; margin: 0; columns: 2; column-gap: var(--sp-24); padding: var(--sp-10) var(--sp-14); }
+.account-journey .save-check { display: flex; gap: var(--sp-8); align-items: center; }
+.account-journey .code-input { text-align: center; letter-spacing: var(--ls-code, .12em); text-transform: uppercase; }
+/* The Compute consent frame: actions grow to fill a narrow card rather than clip. */
+.account-journey .web-grant :is(.btn, .ghost) { justify-content: center; min-height: 36px; height: auto; padding: 8px 12px; white-space: normal; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .account-journey .btn:active:not(:disabled) { transform: none; }
+  .account-journey .dialog, .account-journey .dialog::backdrop { transition: none; }
+  .account-journey .collapsible-panel { transition: none; }
+  .account-journey .field-error { transition: none; }
 }

@@ -7,7 +7,8 @@ import { configuredEngine } from "../../lib/engine";
 import { cryptoLoad } from "../../state/crypto";
 import { CryptoProblem } from "./CryptoProblem";
 import { Icon } from "../../ui/primitives/Icon";
-import { Modal } from "../../ui/primitives/Modal";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { Button } from "../../ui/primitives/controls";
 import type { Device } from "../../generated/Device";
 import { useAuth } from "../../state/account";
 import { removeDevice, signOutEverywhere, verifiedDevices } from "../../state/services/flows";
@@ -46,10 +47,26 @@ export function ApproveDialog({ device, onClose, onDone }: { device: Device; onC
     if (state.phase !== "done" && state.phase !== "closed") void controller.cancel();
     onClose();
   };
+  const running = state.phase === "starting" || state.phase === "waiting" || state.phase === "compare" || state.phase === "confirming" || state.phase === "finishing";
 
   return (
-    <Modal label="New sign-in" onClose={close}>
-      <b className="card-title">New sign-in</b>
+    <Dialog
+      title="New sign-in"
+      onClose={close}
+      footer={
+        <>
+          {running && <Button data-dialog-focus onClick={() => void controller.cancel()}>Cancel</Button>}
+          {state.phase === "compare" && <Button tone="primary" onClick={() => void controller.confirm()}>They match</Button>}
+          {state.phase === "done" && <Button tone="primary" data-dialog-focus onClick={onDone}>Done</Button>}
+          {state.phase === "closed" && (
+            <>
+              <Button data-dialog-focus onClick={onClose}>Close</Button>
+              <Button tone="primary" onClick={() => setAttempt((n) => n + 1)}>Start again</Button>
+            </>
+          )}
+        </>
+      }
+    >
       {device.state !== "pending" && (
         <p className="t3 small">
           {device.name} is signed in. Compare the 6 digits on both devices before sharing encrypted data.
@@ -62,9 +79,6 @@ export function ApproveDialog({ device, onClose, onDone }: { device: Device; onC
         <>
           <p className="t3 small" role="status">Waiting for {device.name} to show its code…</p>
           <p className="t3 small">It appears once that device is open and signed in.</p>
-          <div className="dialog-actions">
-            <button type="button" className="ghost" onClick={() => void controller.cancel()}>Cancel</button>
-          </div>
         </>
       )}
       {state.phase === "compare" && (
@@ -72,38 +86,24 @@ export function ApproveDialog({ device, onClose, onDone }: { device: Device; onC
           <p className="t3 small">{device.name} should show the same 6 digits. Only if they are identical, choose They match.</p>
           <span className="mono code" data-testid="approval-code" aria-label={`Code ${state.sas.split("").join(" ")}`}>{groupCode(state.sas)}</span>
           <div className="kv"><span>Device key</span><b className="mono" data-testid="fingerprint">{state.fingerprint}</b></div>
-          <div className="dialog-actions">
-            <button type="button" className="ghost" onClick={() => void controller.cancel()}>Cancel</button>
-            <button type="button" className="btn" onClick={() => void controller.confirm()}>They match</button>
-          </div>
         </>
       )}
       {(state.phase === "confirming" || state.phase === "finishing") && (
         <>
           <p className="t3 small" role="status">Waiting for {device.name} to confirm…</p>
-          <div className="dialog-actions">
-            <button type="button" className="ghost" onClick={() => void controller.cancel()}>Cancel</button>
-          </div>
         </>
       )}
       {state.phase === "done" && (
         <>
           <p className="t3 small" role="status">{device.name} is paired. Check encrypted data in each app.</p>
-          <div className="dialog-actions">
-            <button type="button" className="btn" onClick={onDone}>Done</button>
-          </div>
         </>
       )}
       {state.phase === "closed" && (
         <>
           <p className="err" role="alert">{state.message}</p>
-          <div className="dialog-actions">
-            <button type="button" className="ghost" onClick={onClose}>Close</button>
-            <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>Start again</button>
-          </div>
         </>
       )}
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -111,18 +111,22 @@ export function ApproveDialog({ device, onClose, onDone }: { device: Device; onC
 function SignOutBlockedDialog({ onClose, onThisDevice }: { onClose: () => void; onThisDevice: () => void }) {
   const scheduledAt = useDeletionScheduledAt();
   return (
-    <Modal label="Deletion is scheduled" onClose={onClose}>
-      <b className="card-title">Deletion is scheduled</b>
+    <Dialog
+      title="Deletion is scheduled"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onThisDevice}>Sign out of this device only</Button>
+          <Button tone="primary" data-dialog-focus onClick={onClose}>OK</Button>
+        </>
+      }
+    >
       <p className="t2">Orbyn can’t sign out every session right now.</p>
       <p className="reauth-note">
         <Icon name="info" small /> Sign out everywhere is off while your account is waiting to be deleted.
         {scheduledAt ? ` The deletion is scheduled for ${deletionDay(scheduledAt)}.` : ""} Signing out of this device only still works.
       </p>
-      <div className="dialog-actions">
-        <button type="button" className="ghost" onClick={onThisDevice}>Sign out of this device only</button>
-        <button type="button" className="btn" data-autofocus onClick={onClose}>OK</button>
-      </div>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -154,8 +158,16 @@ function SignOutEverywhereDialog({ devices, onClose, onThisDevice }: { devices: 
   if (prompt) return <>{prompt}</>;
   if (blocked) return <SignOutBlockedDialog onClose={onClose} onThisDevice={onThisDevice} />;
   return (
-    <Modal label="Sign out everywhere" onClose={busy ? () => undefined : onClose}>
-      <b className="card-title">Sign out everywhere?</b>
+    <Dialog
+      title="Sign out everywhere?"
+      onClose={busy ? () => undefined : onClose}
+      footer={
+        <>
+          <Button data-dialog-focus disabled={busy} onClick={onClose}>Cancel</Button>
+          <Button tone="primary" disabled={busy} onClick={() => void go()}>Sign out everywhere</Button>
+        </>
+      }
+    >
       <p className="t2">Every session of your account ends, this one too. Each device keeps its local data until you sign back in.</p>
       <div className="so-cols">
         <div>
@@ -174,11 +186,7 @@ function SignOutEverywhereDialog({ devices, onClose, onThisDevice }: { devices: 
         </div>
       </div>
       {error && <p className="err" role="alert">{error}</p>}
-      <div className="dialog-actions">
-        <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => void go()}>Sign out everywhere</button>
-      </div>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -204,15 +212,19 @@ function RemoveDialog({ device, onClose, onDone }: { device: Device; onClose: ()
 
   if (prompt) return <>{prompt}</>;
   return (
-    <Modal label="Remove device" onClose={onClose}>
-      <b className="card-title">Remove “{device.name}”?</b>
+    <Dialog
+      title={`Remove “${device.name}”?`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button data-dialog-focus onClick={onClose}>Cancel</Button>
+          <Button tone="danger" disabled={busy} onClick={() => void remove()}>Remove</Button>
+        </>
+      }
+    >
       <p className="t3 small">It is signed out at once and can’t open your Orbyn data until you approve it again.</p>
       {error && <p className="err" role="alert">{error}</p>}
-      <div className="dialog-actions">
-        <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-        <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>Remove</button>
-      </div>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -229,13 +241,13 @@ export function AddDeviceSteps() {
 
 function AddDeviceDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Modal label="Add a device" onClose={onClose}>
-      <b className="card-title">Add a device</b>
+    <Dialog
+      title="Add a device"
+      onClose={onClose}
+      footer={<Button tone="primary" data-dialog-focus onClick={onClose}>Done</Button>}
+    >
       <AddDeviceSteps />
-      <div className="dialog-actions">
-        <button type="button" className="btn" onClick={onClose}>Done</button>
-      </div>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -249,7 +261,7 @@ function EngineNotice() {
   return (
     <div className="card" role="status" style={{ gap: "var(--sp-6)" }}>
       <span className="t3">{message}</span>
-      <button type="button" className="ghost" onClick={() => services.engine.notice.clear()}>Dismiss</button>
+      <Button small onClick={() => services.engine.notice.clear()}>Dismiss</Button>
     </div>
   );
 }
@@ -309,15 +321,15 @@ export function DevicesManager({ onRemoved }: { onRemoved?: () => void } = {}) {
         <div className="card" role="status">
           <b><Icon name="alert" small /> Adding devices is paused</b>
           <span className="t3">While your account is scheduled for deletion you can’t add or remove devices, change protection, turn two-factor on or off, or sign out everywhere. Signing out on this device still works.</span>
-          <span><button type="button" className="btn sm" disabled={cancelling} onClick={() => void cancelDeletion()}>Cancel deletion</button></span>
+          <span><Button tone="primary" small disabled={cancelling} onClick={() => void cancelDeletion()}>Cancel deletion</Button></span>
         </div>
       )}
-      {error && <p className="err" role="alert">{error} <button type="button" className="link-btn" onClick={() => void load()}>Retry</button></p>}
+      {error && <p className="err" role="alert">{error} <Button tone="quiet" small onClick={() => void load()}>Retry</Button></p>}
       {verified === null && (
         <div className="card" role="alert">
           <span>We couldn’t verify the device list. Approval is unavailable until verification succeeds.</span>
           <span className="t3">Try again or open Devices in the trusted browser profile you used to sign up.</span>
-          <span><button type="button" className="btn sm" onClick={() => void load()}>Retry verification</button></span>
+          <span><Button tone="primary" small onClick={() => void load()}>Retry verification</Button></span>
         </div>
       )}
       {requested && devices && !devices.some((d) => d.id === requested && !d.current) && (
@@ -340,40 +352,38 @@ export function DevicesManager({ onRemoved }: { onRemoved?: () => void } = {}) {
                 <span className="t3">Added {when(d.created_at)}</span>
               )}
               {needsApproval(d) && (
-                <button
-                  type="button"
-                  className="ghost"
+                <Button
+                  small
                   disabled={paused}
                   title={paused ? PAUSED_HINT : undefined}
                   aria-label={d.state === "pending" ? `Approve ${d.name}` : `Connect encrypted data with ${d.name}`}
                   onClick={() => setApproving(d)}
                 >
                   {d.state === "pending" ? "Approve" : "Connect encrypted data"}
-                </button>
+                </Button>
               )}
               {!d.current && <span className="t3">·</span>}
               {!d.current && (
-                <button
-                  type="button"
-                  className="link-btn"
+                <Button
+                  tone="quiet"
+                  small
                   disabled={paused}
                   title={paused ? PAUSED_HINT : undefined}
                   aria-label={`Remove ${d.name}`}
                   onClick={() => setRemoving(d)}
                 >
                   Remove
-                </button>
+                </Button>
               )}
             </b>
           </li>
         ))}
       </ul>
       <div className="account-actions">
-        <button type="button" className="ghost" onClick={() => void load()}>Refresh</button>
-        {pairing && <button type="button" className="ghost" disabled={paused} title={paused ? PAUSED_HINT : undefined} onClick={() => setAdding(true)}>
-          <Icon name="plus" small />
+        <Button onClick={() => void load()}>Refresh</Button>
+        {pairing && <Button disabled={paused} title={paused ? PAUSED_HINT : undefined} icon={<Icon name="plus" small />} onClick={() => setAdding(true)}>
           Add a device
-        </button>}
+        </Button>}
       </div>
 
       <div className="bh"><b>Sessions</b><span></span></div>
@@ -381,7 +391,7 @@ export function DevicesManager({ onRemoved }: { onRemoved?: () => void } = {}) {
         <div className="kv" style={{ height: "var(--sp-52)" }}>
           <span>Ends every session, including this one.</span>
           <b className="ctl">
-            <button type="button" className="ghost" onClick={() => setEverywhere(paused ? "blocked" : "confirm")}>Sign out everywhere</button>
+            <Button onClick={() => setEverywhere(paused ? "blocked" : "confirm")}>Sign out everywhere</Button>
           </b>
         </div>
       </div>
@@ -443,7 +453,7 @@ export function AccountSettings() {
         <div className="card" role="status" style={{ gap: "var(--sp-6)" }}>
           <b style={{ fontWeight: "var(--fw-medium)" }}><Icon name="ok" small /> Signed out everywhere.</b>
           <span className="t3">Every session of your account ended, this one too.</span>
-          <span><button type="button" className="ghost sm" onClick={() => signedOutEverywhere.set(false)}>Dismiss</button></span>
+          <span><Button small onClick={() => signedOutEverywhere.set(false)}>Dismiss</Button></span>
         </div>
       )}
       <div className="card" style={{ gap: "var(--sp-6)" }}>
@@ -452,8 +462,8 @@ export function AccountSettings() {
         <CryptoProblem />
       </div>
       <div className="account-actions">
-        <button type="button" className="ghost" onClick={() => auth.openAuth("signup")}>Create an account</button>
-        <button type="button" className="btn" onClick={() => auth.openAuth("signin")}>Sign in</button>
+        <Button onClick={() => auth.openAuth("signup")}>Create an account</Button>
+        <Button tone="primary" onClick={() => auth.openAuth("signin")}>Sign in</Button>
       </div>
     </>
   );

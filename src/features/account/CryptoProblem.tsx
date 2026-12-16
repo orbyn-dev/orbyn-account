@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { cryptoLoad, retryRealAuthCrypto } from "../../state/crypto";
+import { Button } from "../../ui/primitives/controls";
 
 
 export const MODULE_LOAD_FAILED = "Couldn’t load Orbyn’s security module";
@@ -17,11 +18,11 @@ export function CryptoProblem({ onReload = () => window.location.reload() }: { o
   return (
     <p className="err" role="alert">
       {MODULE_LOAD_FAILED}.{" "}
-      <button type="button" className="link-btn" onClick={() => void retryRealAuthCrypto()}>Retry</button>
+      <Button tone="quiet" small onClick={() => void retryRealAuthCrypto()}>Retry</Button>
       {failures >= 2 && (
         <>
           {" "}
-          <button type="button" className="link-btn" onClick={onReload}>Reload the page</button>
+          <Button tone="quiet" small onClick={onReload}>Reload the page</Button>
         </>
       )}
     </p>

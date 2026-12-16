@@ -2,6 +2,7 @@ import type { DeviceActions } from "../../core/account/deviceActions";
 import { useEffect, useRef, useState } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
+import { Button } from "../../ui/primitives/controls";
 
 /** Engine confirms account access after code verification; the link opens Devices in a trusted browser for peer verification. */
 export function EmailApproval({ actions }: { actions: DeviceActions }) {
@@ -96,16 +97,18 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
     <section aria-label="Email approval" className="card">
       <h2>{sent ? "Check your email" : statusOnly ? "Check account status" : "Email options"}</h2>
       {canCode && <p className="t3">{statusOnly ? "This code only checks account status. It cannot approve this device." : "After you enter the code, we’ll check whether this device has account access. Email cannot unlock encrypted data."}</p>}
-      {canCode && <button className="btn" type="button" disabled={busy || seconds > 0} onClick={() => void submit("code")}>Email an 8-digit code</button>}
-      {actions.link && <button className="ghost" type="button" disabled={busy || seconds > 0} onClick={() => void submit("link")}>Email a link to Devices</button>}
+      {canCode && <Button tone="primary" disabled={busy || seconds > 0} onClick={() => void submit("code")}>Email an 8-digit code</Button>}
+      {actions.link && <Button disabled={busy || seconds > 0} onClick={() => void submit("link")}>Email a link to Devices</Button>}
       {seconds > 0 && <p className="t3">Request another email in {seconds}s.</p>}
       {actions.link && sent === "link" && <p role="status">Open the email link in the trusted browser profile you used to sign up. Opening the link alone grants no access. Review the requested device before approving.</p>}
       {canCode && sent === "code" && (
-        <form onSubmit={(event) => { event.preventDefault(); if (code.length === 8) void submit("verify"); }}>
-          <label htmlFor="email-approval-code">8-digit email code</label>
-          <input id="email-approval-code" className="input mono-input" autoComplete="one-time-code" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))} />
+        <form className="form" onSubmit={(event) => { event.preventDefault(); if (code.length === 8) void submit("verify"); }}>
+          <div className="field">
+            <label htmlFor="email-approval-code">8-digit email code</label>
+            <input id="email-approval-code" className="input mono-input" autoComplete="one-time-code" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))} />
+          </div>
           <p className="t3">Enter the eight digits sent to {session?.email}. The code expires in 10 minutes.</p>
-          <button className="btn" disabled={busy || code.length !== 8}>{statusOnly ? "Check account status" : "Verify and approve"}</button>
+          <Button type="submit" tone="primary" disabled={busy || code.length !== 8}>{statusOnly ? "Check account status" : "Verify and approve"}</Button>
         </form>
       )}
       {reference && (sent === "link" ? actions.link : canCode) && (

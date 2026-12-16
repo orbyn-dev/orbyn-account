@@ -4,6 +4,7 @@ import { deletionDay } from "../../state/deletionNotice";
 import type { AuthServices } from "../../state/services/auth";
 import { forgetProtectionNotice } from "../../state/protectionNotice";
 import { Icon } from "../../ui/primitives/Icon";
+import { Button } from "../../ui/primitives/controls";
 import { fileSize } from "../../lib/fileSize";
 export { fileSize };
 
@@ -30,11 +31,11 @@ export function DeletedAccountScreen({ account, services, onLeave }: { account: 
     <main className="public-page" id="content" tabIndex={-1}>
       <div className="authcard keys-card" role="status" aria-label="Account deleted">
         <span className="pv-ok"><Icon name="check2" size={22} /></span>
-        <h1 className="keys-title">This account was deleted</h1>
+        <h1 className="keys-title" data-page-title>This account was deleted</h1>
         <span className="t2">{account.email} was deleted on {day}. Its data on Orbyn’s servers is gone and can’t be restored.</span>
         <div className="pv-stack">
-          <button type="button" className="btn lg" onClick={() => onLeave("signup")}>Create a new account</button>
-          <button type="button" className="ghost lg" onClick={() => onLeave("signin")}>Sign in to another account</button>
+          <Button tone="primary" className="lg" onClick={() => onLeave("signup")}>Create a new account</Button>
+          <Button className="lg" onClick={() => onLeave("signin")}>Sign in to another account</Button>
         </div>
       </div>
     </main>

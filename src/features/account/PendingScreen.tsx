@@ -1,9 +1,11 @@
 import type { DeviceActions } from "../../core/account/deviceActions";
-import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useAuth } from "../../state/account";
 import { DeviceController } from "../../state/services/pairing";
 import { EmailApproval } from "./EmailApproval";
 import { groupCode } from "./AccountSettings";
+import { Button } from "../../ui/primitives/controls";
+import { useHeadingFocus } from "./useHeadingFocus";
 
 /**
  * The device signed in but is not trusted yet. A trusted device starts an approval; both screens
@@ -24,6 +26,9 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
+  const page = useRef<HTMLElement>(null);
+  // A pairing that finishes or ends is a new screen: its heading takes focus (journey rule).
+  useHeadingFocus(page, state.phase === "trusted" ? "trusted" : state.phase === "closed" ? "closed" : "working");
 
   useEffect(() => {
     if (recovery) {
@@ -54,9 +59,9 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
   };
 
   return (
-    <main className="public-page" id="content" tabIndex={-1}>
+    <main ref={page} className="public-page" id="content" tabIndex={-1}>
       <div className="authcard" aria-label="Approve this device">
-        <h1 className="auth-title">{repair ? "Connect encrypted data" : "Approve this device"}</h1>
+        <h1 className="auth-title" data-page-title>{repair ? "Connect encrypted data" : "Approve this device"}</h1>
         {!actions && state.phase === "waiting" && <p role="status">Checking device status. If you’re offline, reconnect to try again.</p>}
         {actions?.pairing && (state.phase === "waiting" || state.phase === "joining" || state.phase === "joined") && (
           <>
@@ -77,24 +82,26 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
           </>
         )}
         {recovery && state.phase === "waiting" && (
-          <button type="button" className="ghost" onClick={controller.checkAgain}>Check device status</button>
+          <Button onClick={controller.checkAgain}>Check device status</Button>
         )}
         {state.phase === "compare" && (
           <>
             <p className="t3">The other device should show the same 6 digits. Only if they are identical, choose They match.</p>
             <span className="mono code" data-testid="approval-code" aria-label={`Code ${state.sas.split("").join(" ")}`}>{groupCode(state.sas)}</span>
             <div className="dialog-actions">
-              <button type="button" className="ghost" onClick={() => void controller.cancel()}>Cancel</button>
-              <button type="button" className="btn" onClick={() => controller.confirm()}>They match</button>
+              <Button onClick={() => void controller.cancel()}>Cancel</Button>
+              <Button tone="primary" onClick={() => controller.confirm()}>They match</Button>
             </div>
             {typing ? (
-              <form onSubmit={submitTyped}>
-                <label htmlFor="approval-code">6-digit code on the other device</label>
-                <input id="approval-code" className="input mono-input" inputMode="numeric" autoComplete="off" autoFocus maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
-                <button type="submit" className="btn" disabled={digits.length !== 6}>Continue</button>
+              <form className="form" onSubmit={submitTyped}>
+                <div className="field">
+                  <label htmlFor="approval-code">6-digit code on the other device</label>
+                  <input id="approval-code" className="input mono-input" inputMode="numeric" autoComplete="off" autoFocus maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
+                </div>
+                <Button type="submit" tone="primary" disabled={digits.length !== 6}>Continue</Button>
               </form>
             ) : (
-              <button type="button" className="link-btn quiet-link" onClick={() => setTyping(true)}>Type the code instead</button>
+              <Button tone="quiet" small onClick={() => setTyping(true)}>Type the code instead</Button>
             )}
           </>
         )}
@@ -103,21 +110,21 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
         {state.phase === "trusted" && (
           <>
             <p role="status">Devices paired. Each app still needs its keys and a successful read before it can sync.</p>
-            <button type="button" className="btn" onClick={() => void controller.continue().then(onDone)}>Continue</button>
+            <Button tone="primary" onClick={() => void controller.continue().then(onDone)}>Continue</Button>
           </>
         )}
         {state.phase === "closed" && (
           <>
             <p className="err" role="alert">{state.message}</p>
             {repair ? (
-              <button type="button" className="btn" onClick={onDone}>Back to account</button>
+              <Button tone="primary" onClick={onDone}>Back to account</Button>
             ) : (
-              <button type="button" className="btn" onClick={() => { setTyping(false); setTyped(""); controller.startAgain(); }}>Start again</button>
+              <Button tone="primary" onClick={() => { setTyping(false); setTyped(""); controller.startAgain(); }}>Start again</Button>
             )}
           </>
         )}
         {repair && state.phase === "compare" && <p className="t3 small">Compare both devices before sharing encrypted data.</p>}
-        <button type="button" className="link-btn quiet-link" onClick={() => void auth.signOut()}>Sign out</button>
+        <Button tone="quiet" small onClick={() => void auth.signOut()}>Sign out</Button>
       </div>
     </main>
   );

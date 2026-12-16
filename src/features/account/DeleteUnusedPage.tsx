@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { engineUrl } from "../../lib/engine";
 import type { DeleteUnusedConfirmed } from "../../generated/DeleteUnusedConfirmed";
 import { Icon } from "../../ui/primitives/Icon";
+import { Button, LinkButton } from "../../ui/primitives/controls";
+import { useHeadingFocus } from "./useHeadingFocus";
 
 /** The address of this page: the link in the "Delete your unused Orbyn account" email opens it, with the token in the fragment. */
 export const DELETE_UNUSED_PATH = "/delete-unused";
@@ -58,6 +60,8 @@ async function confirm(token: string): Promise<Exclude<Result, "ready" | "busy">
 export function DeleteUnusedPage() {
   const token = useRef<string | null>(null);
   const [result, setResult] = useState<Result>(() => (takeToken() ? "ready" : "expired"));
+  const page = useRef<HTMLElement>(null);
+  useHeadingFocus(page, result);
   useEffect(() => {
     token.current ??= takeToken();
   }, []);
@@ -89,18 +93,18 @@ export function DeleteUnusedPage() {
   const done = (title: string, text: string) => (
     <div className="authcard keys-card start-over" role="status" aria-label={title}>
       <span className="pv-ok"><Icon name="ok" size={22} /></span>
-      <h1 className="keys-title">{title}</h1>
+      <h1 className="keys-title" data-page-title>{title}</h1>
       <span className="t2">{text}</span>
-      <div className="pv-stack"><a className="btn" href="/sign-up">Sign up again</a></div>
+      <div className="pv-stack"><LinkButton tone="primary" href="/sign-up">Sign up again</LinkButton></div>
     </div>
   );
 
   return (
-    <main className="public-page" id="content" tabIndex={-1}>
+    <main ref={page} className="public-page" id="content" tabIndex={-1}>
       {result === "busy" ? (
         <div className="authcard keys-card start-over" role="status" aria-label="Checking your link">
           <span className="spin blue" aria-hidden="true" />
-          <h1 className="keys-title">Checking your link</h1>
+          <h1 className="keys-title" data-page-title>Checking your link</h1>
           <span className="t2">This takes a moment.</span>
         </div>
       ) : result === "released" ? (
@@ -110,50 +114,48 @@ export function DeleteUnusedPage() {
       ) : result === "expired" ? (
         <div className="authcard keys-card start-over" role="status" aria-label="This link doesn’t work any more">
           <Icon name="info" size={22} />
-          <h1 className="keys-title">This link doesn’t work any more</h1>
+          <h1 className="keys-title" data-page-title>This link doesn’t work any more</h1>
           <span className="t2">It may have been used already, or it may have expired after 24 hours. Go back to sign-up and choose Start over to get a new one.</span>
-          <div className="pv-stack"><a className="btn" href="/sign-up">Back to sign-up</a></div>
+          <div className="pv-stack"><LinkButton tone="primary" href="/sign-up">Back to sign-up</LinkButton></div>
         </div>
       ) : result === "not-empty" ? (
         <div className="authcard keys-card start-over" role="status" aria-label="This account can’t be deleted this way">
           <Icon name="info" size={22} />
-          <h1 className="keys-title">This account can’t be deleted this way</h1>
+          <h1 className="keys-title" data-page-title>This account can’t be deleted this way</h1>
           <span className="t2">Something has been stored in it, or a device now holds its keys. Nothing was deleted. To delete it, sign in and use Delete account at account.orbyn.dev, or email {SUPPORT}.</span>
           <div className="pv-stack">
-            <a className="btn" href="/sign-in">Sign in</a>
-            <button
-              type="button"
-              className="ghost"
+            <LinkButton tone="primary" href="/sign-in">Sign in</LinkButton>
+            <Button
+              icon={<Icon name="copy" small />}
               onClick={() => {
                 void navigator.clipboard?.writeText(SUPPORT).then(() => setCopied(true), () => undefined);
               }}
             >
-              <Icon name="copy" small />
               {copied ? "Copied" : "Copy address"}
-            </button>
+            </Button>
           </div>
         </div>
       ) : result === "limited" ? (
         <div className="authcard keys-card start-over" role="status" aria-label="Too many tries">
           <Icon name="clock" size={22} />
-          <h1 className="keys-title">Too many tries</h1>
+          <h1 className="keys-title" data-page-title>Too many tries</h1>
           <span className="t2">Wait a while, then try again.</span>
         </div>
       ) : result === "error" ? (
         <div className="authcard keys-card start-over" role="alert" aria-label="Couldn’t delete the account">
           <span className="pv-red"><Icon name="alert" size={22} /></span>
-          <h1 className="keys-title">Couldn’t delete the account</h1>
+          <h1 className="keys-title" data-page-title>Couldn’t delete the account</h1>
           <span className="t2">Orbyn didn’t answer, so nothing changed. The account still exists.</span>
-          <div className="pv-stack"><button type="button" className="btn" onClick={() => void press()}>Try again</button></div>
+          <div className="pv-stack"><Button tone="primary" onClick={() => void press()}>Try again</Button></div>
         </div>
       ) : (
         <div className="authcard keys-card start-over" role="group" aria-label="Delete this empty account?">
           <Icon name="info" size={22} />
-          <h1 className="keys-title">Delete this empty account?</h1>
+          <h1 className="keys-title" data-page-title>Delete this empty account?</h1>
           <span className="t2">This account has nothing stored in it. Deleting it lets you sign up again. Only an empty account can be deleted this way. If you signed up with an invite code, deleting this account may release the code so you can use it again.</span>
           <div className="pv-stack">
-            <a className="ghost" href="/">Cancel</a>
-            <button type="button" className="danger" onClick={() => void press()}>Delete this account</button>
+            <LinkButton href="/">Cancel</LinkButton>
+            <Button tone="danger" onClick={() => void press()}>Delete this account</Button>
           </div>
         </div>
       )}

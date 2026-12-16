@@ -6,7 +6,8 @@ import { CANCEL_FAILED_TEXT, deleteIntent, deletionDay, deletionNotice, useDelet
 import { scheduleDeletion } from "../../state/services/flows";
 import { BusyButton } from "../../ui/primitives/BusyButton";
 import { Icon } from "../../ui/primitives/Icon";
-import { Modal } from "../../ui/primitives/Modal";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { Button } from "../../ui/primitives/controls";
 import { describeError } from "./messages";
 import { refreshDeletionNotice, useCancelDeletion } from "./DeletionBanner";
 
@@ -66,8 +67,8 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
   const factorOk = totp === false || (totp === true && (recovery ? factor.replace(/[\s-]/g, "").length === 10 : digits(factor).length === 6));
   const trusted = session.deviceState === "trusted";
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
     if (!factorOk || busy || totp === null) return;
     setBusy(true);
     setError(null);
@@ -94,83 +95,108 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
 
   if (!trusted) {
     return (
-      <Modal label="Delete your Orbyn account" onClose={onClose}>
-        <b className="card-title">Delete your Orbyn account?</b>
+      <Dialog
+        title="Delete your Orbyn account?"
+        onClose={onClose}
+        footer={
+          <>
+            <Button data-dialog-focus onClick={onClose}>Cancel</Button>
+            <Button tone="primary" onClick={() => { onClose(); auth.openAuth("cant"); }}>Approve this browser</Button>
+          </>
+        }
+      >
         <p className="t3">You can only delete your account from a trusted device. This browser isn’t one. Use the Orbyn app on your Mac or phone, or approve this browser from a trusted device first.</p>
-        <div className="dialog-actions">
-          <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-          <button type="button" className="btn" onClick={() => { onClose(); auth.openAuth("cant"); }}>Approve this browser</button>
-        </div>
-      </Modal>
+      </Dialog>
     );
   }
 
   if (step === "stale") {
     return (
-      <Modal key="stale" label="Delete your Orbyn account" onClose={onClose}>
-        <b className="card-title">Delete your Orbyn account?</b>
+      <Dialog
+        key="stale"
+        title="Delete your Orbyn account?"
+        onClose={onClose}
+        footer={
+          <>
+            <Button data-dialog-focus onClick={onClose}>Cancel</Button>
+            <Button
+              tone="primary"
+              onClick={() => {
+                deleteIntent.want();
+                onClose();
+                auth.openAuth("signin");
+              }}
+            >
+              Sign in again
+            </Button>
+          </>
+        }
+      >
         <p className="t3">For your safety, deleting an account needs a sign-in from the last 10 minutes. Sign in again and you’ll come straight back here.</p>
-        <div className="dialog-actions">
-          <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              deleteIntent.want();
-              onClose();
-              auth.openAuth("signin");
-            }}
-          >
-            Sign in again
-          </button>
-        </div>
-      </Modal>
+      </Dialog>
     );
   }
 
   if (step === "scheduled" && scheduled) {
     return (
-      <Modal key="scheduled" label="Deletion scheduled" onClose={onClose}>
+      <Dialog
+        key="scheduled"
+        title="Deletion scheduled"
+        onClose={onClose}
+        footer={
+          <>
+            <Button
+              tone="primary"
+              disabled={cancelling}
+              onClick={() => {
+                void cancel().then(onClose);
+              }}
+            >
+              Cancel deletion
+            </Button>
+            <Button data-dialog-focus onClick={onClose}>Done</Button>
+          </>
+        }
+      >
         <span className="pv-ok"><Icon name="check2" size={22} /></span>
-        <b className="card-title">Deletion scheduled</b>
         <span className="t2">Your account will be deleted on {deletionDay(scheduled)}. Everything keeps working until then.</span>
         <span className="t3 small">We emailed {session.email} a link to cancel. It works without signing in.</span>
         <span className="t3 small">Until then you can’t add or remove devices, change protection, change two-factor or sign out everywhere.</span>
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="btn"
-            disabled={cancelling}
-            onClick={() => {
-              void cancel().then(onClose);
-            }}
-          >
-            Cancel deletion
-          </button>
-          <button type="button" className="ghost" data-autofocus onClick={onClose}>Done</button>
-        </div>
-      </Modal>
+      </Dialog>
     );
   }
 
   // The engine could not say whether two-factor is on, so no form is offered: it might need a code, and the person would be stuck.
   if (totpError) {
     return (
-      <Modal key="check-failed" label="Delete your Orbyn account" onClose={onClose}>
-        <b className="card-title">Delete your Orbyn account?</b>
+      <Dialog
+        key="check-failed"
+        title="Delete your Orbyn account?"
+        onClose={onClose}
+        footer={
+          <>
+            <Button data-dialog-focus onClick={onClose}>Cancel</Button>
+            <Button onClick={() => { setTotpError(false); setAttempt((n) => n + 1); }}>Try again</Button>
+          </>
+        }
+      >
         <p className="t3" role="alert">Orbyn couldn’t check whether two-factor is on for your account, so it can’t ask for the right code. Nothing was deleted.</p>
-        <div className="dialog-actions">
-          <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-          <button type="button" className="btn" onClick={() => { setTotpError(false); setAttempt((n) => n + 1); }}>Try again</button>
-        </div>
-      </Modal>
+      </Dialog>
     );
   }
 
   return (
-    <Modal label="Delete your Orbyn account" onClose={busy ? () => undefined : onClose}>
+    <Dialog
+      title="Delete your Orbyn account?"
+      onClose={busy ? () => undefined : onClose}
+      footer={
+        <>
+          <Button data-dialog-focus disabled={busy} onClick={onClose}>Cancel</Button>
+          <BusyButton type="button" className="btn btn-danger" busy={busy} disabled={!factorOk || totp === null} idle="Delete account" working="Deleting…" onClick={() => void submit()} />
+        </>
+      }
+    >
       <form onSubmit={(e) => void submit(e)} aria-label="Delete your Orbyn account" className="delete-form">
-        <b className="card-title">Delete your Orbyn account?</b>
         <p className="t3">
           Your account will be deleted on <b style={{ fontWeight: "var(--fw-medium)" }}>{day}, 7 days from now.</b> Until then everything keeps working, and you can cancel from Delete account or from the email we send.
         </p>
@@ -179,7 +205,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
           After {day}, it is gone from Orbyn’s servers and from every device the next time it opens. Orbyn keeps a record that the account was deleted and the day, with no email and no content. This can’t be undone.
         </p>
         {totp === true && (
-          <div className="fld">
+          <div className="field">
             <label htmlFor="del-code">{recovery ? "Recovery code" : "Two-factor code"}</label>
             <input
               key={recovery ? "recovery" : "code"}
@@ -197,19 +223,15 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
               aria-invalid={error ? true : undefined}
               aria-describedby="del-hint"
             />
-            {error ? <span id="del-hint" className="err" role="alert">{error}</span> : <span id="del-hint" className="fld-hint">{recovery ? "Each recovery code works once." : "From your authenticator app."}</span>}
-            <button type="button" className="link-btn link" onClick={() => { setRecovery(!recovery); setFactor(""); setError(null); }}>
+            {error ? <span id="del-hint" className="field-error" role="alert">{error}</span> : <span id="del-hint" className="field-hint">{recovery ? "Each recovery code works once." : "From your authenticator app."}</span>}
+            <Button tone="quiet" small onClick={() => { setRecovery(!recovery); setFactor(""); setError(null); }}>
               {recovery ? "Use your authenticator code instead" : "Use a recovery code"}
-            </button>
+            </Button>
           </div>
         )}
         {totp !== true && error && <span className="err" role="alert">{error}</span>}
-        <div className="dialog-actions">
-          <button type="button" className="ghost" data-autofocus disabled={busy} onClick={onClose}>Cancel</button>
-          <BusyButton type="submit" className="danger" busy={busy} disabled={!factorOk || totp === null} idle="Delete account" working="Deleting…" />
-        </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -236,7 +258,7 @@ export function DeleteAccountRow() {
       <>
         <div className="srow">
           <div className="lab2"><b>Deletion scheduled for {deletionDay(scheduled)}</b>{failed ? <small className="err" role="alert">{CANCEL_FAILED_TEXT}</small> : <small>Everything still works until then. Cancel any time.</small>}</div>
-          <BusyButton className="btn sm" busy={busy} idle={failed ? "Try again" : "Cancel deletion"} working="Cancelling…" onClick={() => void cancel()} />
+          <BusyButton className="btn btn-primary btn-small" busy={busy} idle={failed ? "Try again" : "Cancel deletion"} working="Cancelling…" onClick={() => void cancel()} />
         </div>
         {dialog}
       </>
@@ -246,7 +268,7 @@ export function DeleteAccountRow() {
     <>
       <div className="srow">
         <div className="lab2"><b>Delete account</b><small>Deletes your Orbyn account and its data in every Orbyn app, after 7 days.</small></div>
-        <button type="button" className="ghost sm red" onClick={() => setOpen(true)}>Delete account…</button>
+        <Button small tone="danger" onClick={() => setOpen(true)}>Delete account…</Button>
       </div>
       {dialog}
     </>

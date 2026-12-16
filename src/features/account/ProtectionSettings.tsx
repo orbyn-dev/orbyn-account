@@ -8,7 +8,8 @@ import { confirmProtection, readProtection, type ProtectionReport } from "../../
 import type { ProtectionLevel } from "../../generated/ProtectionLevel";
 import { BusyButton } from "../../ui/primitives/BusyButton";
 import { Icon } from "../../ui/primitives/Icon";
-import { Modal } from "../../ui/primitives/Modal";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { Button } from "../../ui/primitives/controls";
 import { MONTHS, formatTime } from "../../lib/dates";
 import { motionMs } from "../../styles/tokens";
 import { describeError } from "./messages";
@@ -94,32 +95,34 @@ function ConfirmDialog({ report, changedNow, onClose, onNotNow, onDone, onConfli
     }
   };
   return (
-    <Modal label="Confirm your protection level" onClose={busy ? () => undefined : onClose}>
-      <div>
-        <b className="card-title">Confirm your protection level</b>
-        {changedNow && (
-          <div className="banner info" role="status" style={{ marginTop: "var(--sp-8)" }}>
-            <Icon name="info" small />
-            Protection was just changed on {changedNow}, so this shows the current setting. Check it and confirm again.
-          </div>
-        )}
-        <p className="t3">
-          {!head ? (
-            <>No device has set a protection level for this account yet. Confirming sets <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection.</b> {STANDARD_LIMIT}</>
-          ) : level === "standard" ? (
-            <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection</b>. Your trusted devices hold the keys. {STANDARD_LIMIT} Confirming lets this browser check every later change.</>
-          ) : (
-            <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Advanced protection</b>. {ADVANCED_LIMIT} Confirming lets this browser check every later change.</>
-          )}
-        </p>
-        {head && <div className="kv"><span>Set on</span><b>{changedNow ? "Another device" : "A device in your list"} · {openedAt - secsOf(head) < 60 ? "just now" : day(secsOf(head))}</b></div>}
-        <div className="dialog-actions">
-          <button type="button" className="ghost" data-autofocus disabled={busy} onClick={onNotNow}>Not now</button>
-          <BusyButton className="btn" busy={busy} idle={head ? "Confirm" : "Set Standard protection"} working="Confirming…" onClick={() => void sign()} />
+    <Dialog
+      title="Confirm your protection level"
+      onClose={busy ? () => undefined : onClose}
+      footer={
+        <>
+          <Button data-dialog-focus disabled={busy} onClick={onNotNow}>Not now</Button>
+          <BusyButton className="btn btn-primary" busy={busy} idle={head ? "Confirm" : "Set Standard protection"} working="Confirming…" onClick={() => void sign()} />
+        </>
+      }
+    >
+      {changedNow && (
+        <div className="banner info" role="status">
+          <Icon name="info" small />
+          Protection was just changed on {changedNow}, so this shows the current setting. Check it and confirm again.
         </div>
-        {error && <p className="err" role="alert">{error}</p>}
-      </div>
-    </Modal>
+      )}
+      <p className="t3">
+        {!head ? (
+          <>No device has set a protection level for this account yet. Confirming sets <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection.</b> {STANDARD_LIMIT}</>
+        ) : level === "standard" ? (
+          <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Standard protection</b>. Your trusted devices hold the keys. {STANDARD_LIMIT} Confirming lets this browser check every later change.</>
+        ) : (
+          <>Your account uses <b style={{ fontWeight: "var(--fw-medium)" }}>Advanced protection</b>. {ADVANCED_LIMIT} Confirming lets this browser check every later change.</>
+        )}
+      </p>
+      {head && <div className="kv"><span>Set on</span><b>{changedNow ? "Another device" : "A device in your list"} · {openedAt - secsOf(head) < 60 ? "just now" : day(secsOf(head))}</b></div>}
+      {error && <p className="err" role="alert">{error}</p>}
+    </Dialog>
   );
 }
 
@@ -136,26 +139,28 @@ function DetailsDialog({ report, kind, confirmed, onClose, onReviewDevices }: { 
   if (confirmed) rows.push(["Last confirmed on this browser", `${levelName(confirmed.level)} · change ${confirmed.seq} · ${day(confirmed.at)}`]);
   const copy = () => void navigator.clipboard?.writeText(rows.map(([k, v]) => `${k}: ${v}`).join("\n")).catch(() => undefined);
   return (
-    <Modal label="Protection details" onClose={onClose}>
-      <div className="pv-dialog">
-        <b className="card-title">Protection details</b>
-        <p className="t3">For you or Orbyn support. Nothing here is secret.</p>
-        <div>
-          {rows.map(([k, v]) => (
-            <div className="kv" key={k}><span>{k}</span><b>{v}</b></div>
-          ))}
-        </div>
-        {kind === "unlisted" && <span className="t3 small">The device has no name because this account doesn’t list it. If you don’t recognise it, review your devices.</span>}
-        <div className="dialog-actions">
-          <button type="button" className="ghost" onClick={copy}><Icon name="copy" small />Copy details</button>
+    <Dialog
+      title="Protection details"
+      onClose={onClose}
+      footer={
+        <>
+          <Button icon={<Icon name="copy" small />} onClick={copy}>Copy details</Button>
           {kind === "unlisted" ? (
-            <button type="button" className="btn" data-autofocus onClick={() => { onClose(); onReviewDevices?.(); }}>Review devices</button>
+            <Button tone="primary" data-dialog-focus onClick={() => { onClose(); onReviewDevices?.(); }}>Review devices</Button>
           ) : (
-            <button type="button" className="btn" data-autofocus onClick={onClose}>Done</button>
+            <Button tone="primary" data-dialog-focus onClick={onClose}>Done</Button>
           )}
-        </div>
+        </>
+      }
+    >
+      <p className="t3">For you or Orbyn support. Nothing here is secret.</p>
+      <div>
+        {rows.map(([k, v]) => (
+          <div className="kv" key={k}><span>{k}</span><b>{v}</b></div>
+        ))}
       </div>
-    </Modal>
+      {kind === "unlisted" && <span className="t3 small">The device has no name because this account doesn’t list it. If you don’t recognise it, review your devices.</span>}
+    </Dialog>
   );
 }
 
@@ -252,8 +257,8 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
           <Icon name="info" small />
           <span>Protection was changed to {levelName(report.head.level)} on <b style={{ fontWeight: "var(--fw-medium)" }}>another device · {when(changed.at, now)}</b></span>
           <div className="end">
-            <button type="button" className="ghost sm" onClick={() => setDetails(true)}>Review</button>
-            <button type="button" className="ghost sm" onClick={() => { writeSeen(accountId, changed.seq); setDismissed(changed.seq); }}>Dismiss</button>
+            <Button small onClick={() => setDetails(true)}>Review</Button>
+            <Button small onClick={() => { writeSeen(accountId, changed.seq); setDismissed(changed.seq); }}>Dismiss</Button>
           </div>
         </div>
       )}
@@ -266,7 +271,7 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
               <b style={{ fontWeight: "var(--fw-medium)" }} role="alert">Couldn’t check protection</b>
             </div>
             <span className="t2 pv-text">Orbyn didn’t answer. This device keeps the setting it last confirmed.</span>
-            <div><button type="button" className="btn sm" onClick={() => void load()}>Try again</button></div>
+            <div><Button tone="primary" small onClick={() => void load()}>Try again</Button></div>
           </>
         ) : !report ? (
           // Nothing for the first 400 ms: a quick answer should not flash a loading state.
@@ -310,7 +315,7 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
             </div>
             <span className="t2 pv-text">No device has set a protection level for this account yet. Until one does, your data uses Standard protection. {STANDARD_LIMIT}</span>
             <div className="pv-line">
-              <button type="button" className="btn sm" disabled={paused} title={paused ? PAUSED_PROTECTION_HINT : undefined} onClick={() => setChoosing(true)}>Choose</button>
+              <Button tone="primary" small disabled={paused} title={paused ? PAUSED_PROTECTION_HINT : undefined} onClick={() => setChoosing(true)}>Choose</Button>
               {paused && <span className="t3 small">Paused while your account is scheduled for deletion.</span>}
             </div>
           </>
@@ -325,11 +330,11 @@ export function ProtectionSettings({ onReviewDevices }: { onReviewDevices?: () =
             {level === "Standard" && <span className="t3 small">{STANDARD_LIMIT}</span>}
             <div className="pv-line">
               {kind === "unknownDevice" || kind === "unlisted" ? (
-                <button type="button" className="btn sm" onClick={onReviewDevices}>Review devices</button>
+                <Button tone="primary" small onClick={onReviewDevices}>Review devices</Button>
               ) : (
                 <span className="pv-line"><Icon name="laptop" small />Open Orbyn on a trusted device to fix this.</span>
               )}
-              <button type="button" className="ghost sm" onClick={() => setDetails(true)}>Details</button>
+              <Button small onClick={() => setDetails(true)}>Details</Button>
             </div>
           </>
         )}
