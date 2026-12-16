@@ -384,12 +384,12 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
         </div>
         {error && <p className="err" role="alert">{error}</p>}
         <Button type="submit" tone="primary" className="lg" disabled={busy || !ready}>{busy ? "Checking…" : "Continue"}</Button>
-        <span className="t3 small">
+        <div className="t3 small auth-links">
           <Button tone="quiet" small onClick={() => { setRecovery(!recovery); setFactor(""); setError(null); }}>
             {recovery ? "Use a code from the app" : "Use a recovery code"}
-          </Button>{" "}
-          · <Button tone="quiet" small onClick={stopSecond}>Cancel</Button>
-        </span>
+          </Button>
+          <Button tone="quiet" small onClick={stopSecond}>Cancel</Button>
+        </div>
       </form>
     );
   }
@@ -426,10 +426,11 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
       <Button type="submit" tone="primary" className="lg" disabled={busy || !email.trim() || !password}>
         {busy ? "Signing in…" : "Sign in"}
       </Button>
-      <span className="t3 small">
-        New here? <Button tone="quiet" small onClick={() => go("signup")}>Create an account</Button> ·{" "}
+      <div className="t3 small auth-links">
+        <span>New here?</span>
+        <Button tone="quiet" small onClick={() => go("signup")}>Create an account</Button>
         <Button tone="quiet" small onClick={() => go("cant")}>Forgot your password?</Button>
-      </span>
+      </div>
       {auth.overlay && (
         <Button tone="quiet" small onClick={auth.closeAuth}>Back to account</Button>
       )}
