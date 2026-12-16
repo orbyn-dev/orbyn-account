@@ -90,7 +90,7 @@ function PendingAttempt({ repair, onDone }: { repair: boolean; onDone?: () => vo
             {typing ? (
               <form onSubmit={submitTyped}>
                 <label htmlFor="approval-code">6-digit code on the other device</label>
-                <input id="approval-code" className="field mono-input" inputMode="numeric" autoComplete="off" autoFocus maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
+                <input id="approval-code" className="input mono-input" inputMode="numeric" autoComplete="off" autoFocus maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
                 <button type="submit" className="btn" disabled={digits.length !== 6}>Continue</button>
               </form>
             ) : (

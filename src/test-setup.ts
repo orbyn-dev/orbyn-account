@@ -16,3 +16,17 @@ afterEach(() => {
   if (typeof localStorage !== "undefined") localStorage.clear();
   if (typeof document !== "undefined") document.documentElement.removeAttribute("data-theme");
 });
+
+// jsdom has no working <dialog>: showModal/close are absent, so the native-dialog primitives
+// (Dialog, and Modal built on it) cannot open or close. These stand-ins match the browser's
+// open-state contract closely enough for tests: showModal opens, close shuts and announces.
+// Guarded because Node-environment tests (script/wasm checks) load this setup without a DOM.
+if (typeof HTMLDialogElement !== "undefined") {
+  HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+}

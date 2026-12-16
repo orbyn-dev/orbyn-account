@@ -220,11 +220,17 @@ button { cursor: pointer; }
 .pad { padding: var(--sp-6) var(--sp-28) var(--sp-24); display: flex; flex-direction: column; gap: var(--sp-12); min-height: 0; }
 .quiet { color: var(--color-muted); }
 
+/* Labels: the native .pill (ported from engineering) is a quiet label, not a filter chip. */
 .pill {
-  display: inline-flex; align-items: center; gap: var(--sp-6); height: var(--sp-28); padding: 0 var(--sp-11); border: 0; border-radius: var(--r-pill);
-  background: var(--color-sunken); color: var(--color-textSoft); font-size: var(--fs-12);
+  display: inline-flex; align-items: center; gap: var(--sp-4); min-height: var(--sp-22); padding: 0 var(--sp-8);
+  border-radius: var(--r-pill); background: var(--color-chip); color: var(--color-chipText);
+  font-size: var(--fs-11-5); font-weight: 600; line-height: 1.4; white-space: nowrap;
 }
-.pill.on, .pill[aria-checked="true"] { background: var(--color-primary); color: var(--color-onAccent); }
+.pill svg { width: var(--sp-12); height: var(--sp-12); }
+.pill-accent { background: var(--color-infoSoft); color: var(--color-info); }
+.pill-warn { background: var(--color-warnSoft); color: var(--color-warnText); }
+.pill-danger { background: var(--color-dangerSoft); color: var(--color-danger); }
+.pill-info { background: var(--color-infoSoft); color: var(--color-info); }
 .fine { font-size: var(--fs-12); font-weight: var(--fw-regular); }
 .tgl { width: var(--sp-30); height: var(--sp-18); border-radius: var(--r-pill); background: var(--color-borderStrong); position: relative; display: inline-block; flex: none; border: 0; padding: 0; }
 .tgl::after { content: ""; position: absolute; left: var(--sp-2); top: var(--sp-2); width: var(--sp-14); height: var(--sp-14); border-radius: var(--r-round); background: var(--color-surface); }
@@ -374,15 +380,15 @@ button.pill { border: 0; }
 .addbar { padding: var(--sp-10) var(--sp-28); }
 .hint { min-height: var(--sp-18); margin-top: var(--sp-4); color: var(--color-muted); font-size: var(--fs-12); }
 
-.field {
+.input {
   display: flex; align-items: center; width: 100%; height: var(--sp-36); padding: 0 var(--sp-12);
   border: var(--bw) solid var(--color-borderStrong); border-radius: var(--r-10); background: var(--color-surface); color: var(--color-text);
 }
-.field::placeholder { color: var(--color-muted); }
-textarea.field { height: auto; padding: var(--sp-8) var(--sp-12); resize: vertical; font: inherit; line-height: var(--lh-body); }
-.field.bare { border: 0; background: var(--color-sunken); gap: var(--sp-8); color: var(--color-muted); }
-.field.bare input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; color: var(--color-text); }
-.field.bare:focus-within { outline: var(--bw-2) solid var(--color-text); outline-offset: var(--sp-2); }
+.input::placeholder { color: var(--color-muted); }
+textarea.input { height: auto; padding: var(--sp-8) var(--sp-12); resize: vertical; font: inherit; line-height: var(--lh-body); }
+.input.bare { border: 0; background: var(--color-sunken); gap: var(--sp-8); color: var(--color-muted); }
+.input.bare input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: none; color: var(--color-text); }
+.input.bare:focus-within { outline: var(--bw-2) solid var(--color-text); outline-offset: var(--sp-2); }
 .hint-right { margin-left: auto; font-size: var(--fs-11-5); white-space: nowrap; }
 .search-hint { padding: var(--sp-8) var(--sp-10); }
 
@@ -430,6 +436,10 @@ textarea.field { height: auto; padding: var(--sp-8) var(--sp-12); resize: vertic
 .authcard:focus { outline: none; }
 /* The sign-up form stays mounted but hidden while its code is awaited; `display: flex` above must not show it beside the code card. */
 .authcard[hidden] { display: none; }
+/* The native dialog: an authcard opened with showModal. The top layer paints the scrim, and the dialog is not a card on a page, so it takes the dialog padding and shadow. */
+dialog.authcard { padding: var(--sp-20) var(--sp-22); box-shadow: var(--sh-dialog); }
+dialog.authcard.approve-dialog { gap: var(--sp-14); }
+dialog::backdrop { background: var(--color-backdrop); }
 .card-title { font-weight: var(--fw-medium); font-size: var(--fs-16); }
 .form { display: flex; flex-direction: column; gap: var(--sp-10); }
 .form label { font-size: var(--fs-12); color: var(--color-textSoft); }
@@ -480,7 +490,7 @@ button.pillx { border: 0; }
   input.check::before { content: ""; position: absolute; inset: var(--sp-n14); }
   .tr, .row, .icon-btn { min-height: var(--sp-48); }
   .icon-btn, .colour-btn { width: var(--sp-44); height: var(--sp-44); }
-  .inp, .field { min-height: var(--sp-44); }
+  .inp, .input { min-height: var(--sp-44); }
   .tab2 { min-height: var(--sp-44); }
   .toast-action { min-height: var(--sp-32); }
 }
@@ -736,7 +746,7 @@ button.pillx { border: 0; }
 .scope2 b { font-weight: var(--fw-regular); color: var(--color-text); }
 .scope2 small { display: block; color: var(--color-muted); font-size: var(--fs-12); }
 .appi { width: var(--sp-22); height: var(--sp-22); border-radius: var(--r-6); display: inline-grid; place-items: center; background: var(--color-primary); color: var(--color-onAccent); flex: none; }
-.field[aria-invalid="true"] { border-color: var(--color-danger); }
+.input[aria-invalid="true"] { border-color: var(--color-danger); }
 .fld-hint { color: var(--color-muted); font-size: var(--fs-11-5); }
 .mono-field { font-family: var(--font-mono); letter-spacing: .06em; }
 @media (max-width: 767px) {
@@ -843,7 +853,7 @@ button.pillx { border: 0; }
 /* The combined When / Due line. */
 .when { display: flex; flex-direction: column; gap: var(--sp-4); }
 .when-line { display: flex; align-items: center; gap: var(--sp-6); }
-.when-line .field { flex: 1; }
+.when-line .input { flex: 1; }
 .when-hint { margin: 0; font-size: var(--fs-11-5); display: flex; flex-direction: column; }
 .when-hint2 { display: block; }
 .when-pop { right: auto; left: 0; }
@@ -853,7 +863,7 @@ button.pillx { border: 0; }
 .stepbar .bars i { height: var(--sp-3); width: var(--sp-22); border-radius: var(--r-3); display: inline-block; background: var(--color-borderStrong); }
 .stepbar .bars i.on { background: var(--color-text); }
 .mono-code { font-family: var(--font-mono); }
-.field.err { box-shadow: inset 0 0 0 var(--bw) var(--color-danger); }
+.input.err { box-shadow: inset 0 0 0 var(--bw) var(--color-danger); }
 .authcard .st.ok { align-self: flex-start; }
 
 /* The Calendars popover on the Calendar toolbar (p-cal-calendars-popover). */
@@ -894,7 +904,7 @@ button.pillx { border: 0; }
 .banner { animation: m-banner var(--m-base) var(--m-out); }
 /* The error message fades in beneath its field and the field's border turns in the same moment (150 ms). */
 .err, small.err { animation: m-err var(--m-base) var(--m-out); }
-.field, .cbox { transition: border-color var(--m-fast) var(--m-out), box-shadow var(--m-fast) var(--m-out); }
+.input, .cbox { transition: border-color var(--m-fast) var(--m-out), box-shadow var(--m-fast) var(--m-out); }
 /* The sync label is drawn fresh when its state changes, and fades in. */
 .pillx, .st { animation: m-fade var(--m-fast) var(--m-out); }
 @media (prefers-reduced-motion: reduce) {
@@ -1082,7 +1092,7 @@ button.pillx { border: 0; }
 /* The Tags row (Planner Designs v51 task-panel-tags, p-row-tags): chips and a "+" in the row, and a popover of checkboxes. */
 .tags-btn { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-6); }
 .tags-pop { width: var(--sp-230); display: flex; flex-direction: column; gap: var(--sp-4); }
-.tags-pop .field { height: var(--sp-30); font-size: var(--fs-12-5); }
+.tags-pop .input { height: var(--sp-30); font-size: var(--fs-12-5); }
 .tag-opt { height: var(--sp-30); padding: 0 var(--sp-9); gap: var(--sp-9); cursor: pointer; }
 .tag-opt:has(input:disabled) { color: var(--color-muted); cursor: default; }
 .tags-pop .opt .k { margin-left: auto; font-family: var(--font-mono); font-size: var(--fs-10-5); }
@@ -1120,8 +1130,8 @@ button.pillx { border: 0; }
 .offline-banner { padding: var(--sp-4) var(--sp-28) var(--sp-10); }
 
 /* Quiet hours (Planner Designs settings-notifications): the times are plain 64 x 28 px boxes, no picker icon. */
-.ctl .field[type="time"] { width: var(--sp-64); height: var(--sp-28); padding: 0 var(--sp-10); color: var(--color-text); }
-.ctl .field[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+.ctl .input[type="time"] { width: var(--sp-64); height: var(--sp-28); padding: 0 var(--sp-10); color: var(--color-text); }
+.ctl .input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
 
 /* The repeat and delete dialogs (Planner Designs v61 p-event-recurring, p-event-delete): 440 px, three radio rows. */
 .scope-dialog { width: var(--sp-440); gap: var(--sp-10); }
@@ -1134,12 +1144,12 @@ button.pillx { border: 0; }
 /* Sign-up steps 1 and 3 and the verify frames draw their card 400 px wide (p-signup-invite-*, verify, p-verify-*); step 2 keeps the default. */
 .authcard.step-card { width: var(--sp-400); }
 .invite .quiet-link { font-size: var(--fs-12); }
-.invite .field:disabled { opacity: .55; }
+.invite .input:disabled { opacity: .55; }
 
 /* Settings · Tags (Planner Designs v64 p-set-tags and the pages with it): the Add tag row, the rows and the deleted tags. */
 .tag-add { flex-direction: row; align-items: flex-start; gap: var(--sp-12); padding: var(--sp-12) var(--sp-14); }
 .tag-add .fld { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
-.tag-add .field { height: var(--sp-36); border-radius: var(--r-10); }
+.tag-add .input { height: var(--sp-36); border-radius: var(--r-10); }
 .tag-add .tag-colours { align-self: center; }
 .tag-add .btn { align-self: center; }
 .tag-colours { display: flex; gap: var(--sp-8); align-items: center; }
@@ -1163,7 +1173,7 @@ button.pillx { border: 0; }
 .reauth-subject { display: flex; align-items: center; gap: var(--sp-8); background: var(--color-sunken); border-radius: var(--r-8); padding: var(--sp-8) var(--sp-10); }
 .reauth-note { display: flex; align-items: center; gap: var(--sp-8); background: var(--color-sunken); border-radius: var(--r-8); padding: var(--sp-8) var(--sp-10); color: var(--color-textSoft); font-size: var(--fs-12-5); }
 .reauth-note.bad { background: var(--color-dangerSoft); color: var(--color-danger); }
-.field.bad { box-shadow: inset 0 0 0 var(--bw) var(--color-danger); }
+.input.bad { box-shadow: inset 0 0 0 var(--bw) var(--color-danger); }
 .so-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-16); }
 .so-cols b { font-weight: var(--fw-medium); }
 .so-cols ul { padding-left: var(--sp-16); list-style: disc; color: var(--color-muted); font-size: var(--fs-12); margin-top: var(--sp-4); }
@@ -1194,3 +1204,93 @@ button.pillx { border: 0; }
   .tf-actions > * { flex: 1; justify-content: center; }
   .tf-codes { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ===== Native primitives (ported from orbyn-engineering/web/src/ui, U2) ===== 
+   Classes emitted by Dialog, Segmented, Collapsible, Field, controls and Toast. Geometry is mapped
+   onto Account's scales: engineering --radius-* -> --r-*, --text-* -> --fs-*, --button-h* -> --sp-*.
+   Colours are the shared semantic tokens. Legacy .btn/.ghost/.danger call sites keep their old
+   look through the transition rule below until their screens migrate. */
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-6); min-height: var(--sp-32);
+  padding: 0 var(--sp-14); border: var(--bw) solid var(--color-borderStrong); border-radius: var(--r-9);
+  background: transparent; color: var(--color-text); font-size: var(--fs-13); font-weight: var(--fw-medium);
+  line-height: 20px; text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--m-fast) var(--m-io), border-color var(--m-fast) var(--m-io), box-shadow var(--m-fast) var(--m-io), transform var(--m-fast) var(--m-io);
+}
+.btn:hover:not(:disabled) { background: var(--color-hover); border-color: var(--color-borderHover); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn-small { min-height: var(--sp-28); padding: 0 var(--sp-10); }
+.btn-primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-onAccent); }
+.btn-primary:hover:not(:disabled) { background: var(--color-primaryHover); border-color: var(--color-primaryHover); }
+.btn-danger { border-color: var(--color-dangerBorder); color: var(--color-danger); }
+.btn-danger:hover:not(:disabled) { background: var(--color-dangerSoft); border-color: var(--color-danger); }
+.btn-quiet { border-color: transparent; background: transparent; }
+/* Transition: a bare legacy .btn (no tone class) stays the solid primary action it was until its screen migrates. */
+.btn:not([class*="btn-"]) { min-height: 0; border: 0; background: var(--color-primary); color: var(--color-onAccent); }
+.btn:not([class*="btn-"]):hover:not(:disabled) { background: var(--color-primary); border-color: transparent; }
+
+/* Dialogs: native <dialog> in the top layer; the browser owns focus containment and Escape. */
+.dialog {
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; border: 0;
+  border-radius: var(--r-16); background: var(--color-surface); color: var(--color-text);
+  box-shadow: 0 16px 48px var(--color-shadow), 0 0 0 1px var(--color-borderStrong);
+}
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: var(--color-backdrop); transition: opacity var(--m-base) var(--m-out); }
+.dialog { transition: translate var(--m-base) var(--m-out), scale var(--m-base) var(--m-out), opacity var(--m-base) var(--m-out); }
+@starting-style {
+  .dialog[open] { translate: 0 8px; scale: 0.98; opacity: 0; }
+  .dialog[open]::backdrop { opacity: 0; }
+}
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); padding: var(--sp-20) var(--sp-22) 0; }
+.dialog-head h2 { font-size: var(--fs-16); font-weight: var(--fw-medium); overflow-wrap: anywhere; }
+.dialog-body { display: flex; flex-direction: column; gap: var(--sp-12); padding: var(--sp-12) var(--sp-22) 0; overflow: auto; color: var(--color-muted); overflow-wrap: anywhere; }
+.dialog-body::-webkit-scrollbar-track { margin-block: var(--sp-8); }
+.dialog-body:last-child { padding-bottom: var(--sp-20); }
+.dialog-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--sp-6); padding: var(--sp-12) var(--sp-22) var(--sp-20); }
+.dialog-foot .btn { min-height: var(--sp-30); padding: 0 var(--sp-12); border-color: transparent; border-radius: var(--r-9); font-size: var(--fs-13); background: var(--color-sunken); color: var(--color-textSoft); }
+.dialog-foot .btn:hover:not(:disabled) { border-color: transparent; background: var(--color-selected); }
+.dialog-foot .btn-primary { padding: 0 var(--sp-13); background: var(--color-primary); color: var(--color-onAccent); }
+.dialog-foot .btn-primary:hover:not(:disabled) { background: var(--color-primaryHover); }
+.dialog-foot .btn-danger { background: var(--color-dangerFill); color: var(--color-onDangerFill); }
+.dialog-foot .btn-danger:hover:not(:disabled) { background: var(--color-dangerFillHover); }
+.dialog-foot .btn-danger:active:not(:disabled) { background: var(--color-dangerFillPress); }
+
+/* Fields: the wrapper and its hint/error; inputs keep Account's .input look. */
+.field { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.field > label { font-size: var(--fs-12); font-weight: var(--fw-medium); color: var(--color-muted); }
+.field-hint { color: var(--color-muted); font-size: var(--fs-13); }
+.field-error { color: var(--color-danger); font-size: var(--fs-13); transition: opacity var(--m-base) var(--m-out), translate var(--m-base) var(--m-out); }
+@starting-style { .field-error { opacity: 0; translate: 0 -4px; } }
+
+/* Segmented: exclusive choices side by side; arrow keys move the choice. */
+.segmented { display: inline-flex; gap: var(--sp-2); padding: var(--sp-2); border-radius: var(--r-10); background: var(--color-sunken); }
+.segmented button { height: var(--sp-24); padding: 0 var(--sp-10); border: 0; border-radius: var(--r-7); background: transparent; color: var(--color-muted); font-size: var(--fs-12); white-space: nowrap; cursor: pointer; }
+.segmented button[aria-checked="true"] { background: var(--color-background); color: var(--color-text); box-shadow: 0 0 0 1px var(--color-border); }
+.segmented button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Collapsible: a 200 ms grid-row disclosure; content stays mounted while closed. */
+.collapsible-panel { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; transition: grid-template-rows var(--m-base) var(--m-out), opacity var(--m-base) var(--m-out); }
+.collapsible-panel[data-collapsed] { grid-template-rows: 0fr; opacity: 0; }
+.collapsible-panel > .collapsible-panel-inner { min-width: 0; min-height: 0; overflow: clip; }
+
+/* Command: a copyable command line. */
+.command { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-10); border-radius: var(--r-6); background: var(--color-sunken); min-width: 0; }
+.command code { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* Icon button refinements for the ported Dialog/controls. */
+.icon-btn:hover:not(:disabled) { background: var(--color-hover); color: var(--color-text); }
+.icon-btn:disabled { opacity: .55; cursor: not-allowed; }
+.icon-btn[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selectedText); }
+
+@media (pointer: coarse) {
+  .btn { min-height: var(--sp-44); }
+  .btn-small { min-height: var(--sp-36); }
+  .btn:not([class*="btn-"]) { min-height: var(--sp-44); }
+  .pill { min-height: var(--sp-22); }
+}
+

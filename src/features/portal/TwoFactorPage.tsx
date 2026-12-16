@@ -189,7 +189,7 @@ function SetupCard({ secret, uri, expired, onExpired, onRestart, onCancel, onDon
         <label htmlFor="tf-code">2. Enter the 6-digit code from the app</label>
         <input
           id="tf-code"
-          className={error ? "field bad" : "field"}
+          className={error ? "input bad" : "input"}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={7}

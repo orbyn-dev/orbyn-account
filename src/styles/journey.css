@@ -80,7 +80,7 @@
   box-shadow: none;
 }
 .account-journey .public-page .form { width: 100%; min-width: 0; }
-.account-journey .public-page .field { min-height: 40px; min-width: 0; }
+.account-journey .public-page .input { min-height: 40px; min-width: 0; }
 .account-journey .public-actions, .account-journey .dialog-actions { flex-wrap: wrap; }
 .account-journey .public-actions { margin-top: 10px; }
 .account-journey .journey-main :is(.ph,.pad) { padding: 0; }

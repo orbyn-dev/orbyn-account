@@ -103,7 +103,7 @@ export function EmailApproval({ actions }: { actions: DeviceActions }) {
       {canCode && sent === "code" && (
         <form onSubmit={(event) => { event.preventDefault(); if (code.length === 8) void submit("verify"); }}>
           <label htmlFor="email-approval-code">8-digit email code</label>
-          <input id="email-approval-code" className="field mono-input" autoComplete="one-time-code" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))} />
+          <input id="email-approval-code" className="input mono-input" autoComplete="one-time-code" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))} />
           <p className="t3">Enter the eight digits sent to {session?.email}. The code expires in 10 minutes.</p>
           <button className="btn" disabled={busy || code.length !== 8}>{statusOnly ? "Check account status" : "Verify and approve"}</button>
         </form>

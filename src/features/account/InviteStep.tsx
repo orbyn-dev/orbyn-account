@@ -67,7 +67,7 @@ export function InviteStep({ onAccepted, go }: { onAccepted: (invite: string) =>
         <label htmlFor="su-invite">Invite code</label>
         <input
           id="su-invite"
-          className={refused ? "field mono-code err" : "field mono-code"}
+          className={refused ? "input mono-code err" : "input mono-code"}
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}

@@ -184,7 +184,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
             <input
               key={recovery ? "recovery" : "code"}
               id="del-code"
-              className="field mono-field"
+              className="input mono-field"
               inputMode={recovery ? "text" : "numeric"}
               autoComplete="one-time-code"
               autoCapitalize="characters"

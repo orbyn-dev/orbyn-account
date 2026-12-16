@@ -101,7 +101,7 @@ export function ConfirmIdentity({ subject, onConfirmed, onCancel }: { subject?: 
           <label htmlFor="reauth-password">Password</label>
           <input
             id="reauth-password"
-            className={problem?.kind === "wrong" ? "field bad" : "field"}
+            className={problem?.kind === "wrong" ? "input bad" : "input"}
             type="password"
             autoComplete="current-password"
             data-autofocus

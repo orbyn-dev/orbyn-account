@@ -134,7 +134,7 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
           </div>
           <div className="form" style={{ width: "auto" }}>
             <label htmlFor="tf-code">Code from the app</label>
-            <input id="tf-code" className="field" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} data-autofocus />
+            <input id="tf-code" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} data-autofocus />
           </div>
           {error && <p className="err" role="alert">{error}</p>}
           <div className="dialog-actions">

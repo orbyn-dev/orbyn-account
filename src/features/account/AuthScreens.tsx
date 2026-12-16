@@ -261,11 +261,11 @@ function SignUp({ go }: { go: (s: AuthScreen) => void }) {
       )}
       <div className="form" style={{ width: "auto" }}>
         <label htmlFor="su-name">Name (optional)</label>
-        <input id="su-name" className="field" autoComplete="name" placeholder="What should we call you?" value={name} onChange={(e) => setName(e.target.value)} />
+        <input id="su-name" className="input" autoComplete="name" placeholder="What should we call you?" value={name} onChange={(e) => setName(e.target.value)} />
         <label htmlFor="su-email">Email</label>
-        <input id="su-email" className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input id="su-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label htmlFor="su-password">Password</label>
-        <input id="su-password" className="field" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input id="su-password" className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <p className="t3 small">Your password never leaves this device. Orbyn checks it without ever seeing it. We email a code to confirm your address.</p>
       <CryptoProblem />
@@ -365,7 +365,7 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
           <input
             id="si-factor"
             key={recovery ? "recovery" : "code"}
-            className="field"
+            className="input"
             inputMode={recovery ? "text" : "numeric"}
             autoComplete="one-time-code"
             autoCapitalize="characters"
@@ -406,9 +406,9 @@ function SignIn({ go }: { go: (s: AuthScreen) => void }) {
       <p>Check the account and environment before continuing.</p>
       <div className="form" style={{ width: "auto" }}>
         <label htmlFor="si-email">Email</label>
-        <input id="si-email" className="field" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input id="si-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label htmlFor="si-password">Password</label>
-        <input id="si-password" className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input id="si-password" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <CryptoProblem />
       {error && <p className="err" role="alert">{error}</p>}
