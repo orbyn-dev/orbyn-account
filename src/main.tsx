@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/journey.css";
+import "./styles/portal.css";
 import { applyChoice, readStoredChoice, watchSystemTheme } from "./ui/theme";
 
 applyChoice(readStoredChoice());

@@ -94,7 +94,7 @@ export function DeletionBanner() {
         {failed && <><br /><span className="err">{CANCEL_FAILED_TEXT}</span></>}
       </span>
       <div className="end">
-        <BusyButton className="btn sm" busy={busy} idle={failed ? "Try again" : "Cancel deletion"} working="Cancelling…" onClick={() => void cancel()} />
+        <BusyButton className="btn btn-primary btn-small" busy={busy} idle={failed ? "Try again" : "Cancel deletion"} working="Cancelling…" onClick={() => void cancel()} />
       </div>
     </aside>
   );

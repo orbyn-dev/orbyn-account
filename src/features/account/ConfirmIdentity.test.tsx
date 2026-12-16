@@ -94,6 +94,7 @@ describe("Confirm it’s you", () => {
     await userEvent.type(field, "not the password");
     await userEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
     expect(await within(dialog).findByText("That isn’t your password. Check it and try again.")).toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByText("That isn’t your password. Check it and try again.")).toHaveFocus());
     expect(field).toHaveValue("");
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(action).toHaveBeenCalledTimes(1);
@@ -123,6 +124,30 @@ describe("Confirm it’s you", () => {
     await waitFor(() => expect(onResult).toHaveBeenCalledWith("cancelled"));
     expect(action).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Cancel returns focus to the control that opened the prompt", async () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+    // jsdom has no layout: give connected elements an offsetParent so the dialog's real focus-return path runs.
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
+    try {
+      const action = vi.fn().mockRejectedValueOnce(reauth()).mockResolvedValue("removed");
+      const onResult = vi.fn();
+      render(
+        <AuthProvider services={services}>
+          <Harness action={action} onResult={onResult} />
+        </AuthProvider>,
+      );
+      const go = await screen.findByRole("button", { name: "Go" });
+      await userEvent.click(go);
+      const dialog = await screen.findByRole("dialog", { name: "Confirm it’s you" });
+      await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(onResult).toHaveBeenCalledWith("cancelled"));
+      await waitFor(() => expect(go).toHaveFocus());
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetParent", original);
+      else delete (HTMLElement.prototype as unknown as { offsetParent?: unknown }).offsetParent;
+    }
   });
 
   it("too many attempts: says when to try again, counts down live, and keeps Confirm off until then", async () => {

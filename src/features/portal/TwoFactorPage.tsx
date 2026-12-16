@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { Icon } from "../../ui/primitives/Icon";
 import { BusyButton } from "../../ui/primitives/BusyButton";
-import { Modal } from "../../ui/primitives/Modal";
+import { Button } from "../../ui/primitives/controls";
+import { ConfirmDialog } from "../../ui/primitives/Dialog";
 import { PageHeader } from "../../ui/primitives/EmptyState";
 import { useUi } from "../../ui/ToastProvider";
 import { TOAST_BRIEF_MS } from "../../styles/tokens";
@@ -28,6 +29,10 @@ export function TwoFactorPage() {
   const [phase, setPhase] = useState<Phase>({ step: "loading" });
   const [turningOff, setTurningOff] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const startErrorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (startError) startErrorRef.current?.focus();
+  }, [startError]);
 
   const read = useCallback(
     () =>
@@ -47,19 +52,19 @@ export function TwoFactorPage() {
 
   const sub = phase.step === "setup" ? "Protection · Turn on" : phase.step === "codes" ? "Protection · Recovery codes" : "Protection";
   return (
-    <>
+    <div className="portal-page">
       <PageHeader title="Two-factor sign-in" sub={sub} />
-      <div className="pad" style={{ maxWidth: "var(--sp-760)" }}>
+      <div className="pad portal-pad">
         {phase.step === "loading" && <p className="t3" role="status">Checking…</p>}
         {phase.step === "error" && (
           <div className="banner err" role="alert">
             <Icon name="alert" small />
             Couldn’t check whether two-factor is on.
-            <span className="end"><button type="button" className="btn sm" onClick={() => void load()}>Try again</button></span>
+            <span className="end"><Button tone="secondary" small onClick={() => void load()}>Try again</Button></span>
           </div>
         )}
         {phase.step === "off" && (
-          <div className="srow">
+          <div className="srow portal-row">
             <div className="lab2">
               <b>Two-factor sign-in</b>
               <small>Off · ask for a code from an authenticator app when you sign in on a new device</small>
@@ -68,7 +73,7 @@ export function TwoFactorPage() {
           </div>
         )}
         {phase.step === "off" && startError && (
-          <p className="err" role="alert">{startError}</p>
+          <p ref={startErrorRef} tabIndex={-1} className="err" role="alert">{startError}</p>
         )}
         {phase.step === "setup" && (
           <SetupCard
@@ -83,21 +88,21 @@ export function TwoFactorPage() {
         )}
         {phase.step === "codes" && <CodesCard codes={phase.codes} onDone={() => void load()} />}
         {phase.step === "on" && (
-          <div className="srow">
+          <div className="srow portal-row">
             <div className="lab2">
               <b>Two-factor sign-in</b>
               <small>On · authenticator app</small>
             </div>
-            <button type="button" className="ghost sm" onClick={() => setTurningOff(true)}>Turn off</button>
+            <Button tone="quiet" small onClick={() => setTurningOff(true)}>Turn off</Button>
           </div>
         )}
       </div>
       {turningOff && <TurnOffDialog onClose={() => setTurningOff(false)} onDone={() => { setTurningOff(false); void load(); }} />}
-    </>
+    </div>
   );
 }
 
-function StartButton({ label, onStarted, onAlreadyOn, onError, className = "btn sm" }: { label: string; onStarted: (secret: string, uri: string) => void; onAlreadyOn: () => void; onError?: (message: string | null) => void; className?: string }) {
+function StartButton({ label, onStarted, onAlreadyOn, onError }: { label: string; onStarted: (secret: string, uri: string) => void; onAlreadyOn: () => void; onError?: (message: string | null) => void }) {
   const auth = useAuth()!;
   const { run, prompt } = useReauth();
   const [busy, setBusy] = useState(false);
@@ -118,7 +123,7 @@ function StartButton({ label, onStarted, onAlreadyOn, onError, className = "btn 
   };
   return (
     <>
-      <BusyButton busy={busy} idle={label} working="Starting…" className={className} onClick={() => void start()} />
+      <BusyButton busy={busy} idle={label} working="Starting…" className="btn btn-primary btn-small" onClick={() => void start()} />
       {prompt}
     </>
   );
@@ -131,6 +136,11 @@ function SetupCard({ secret, uri, expired, onExpired, onRestart, onCancel, onDon
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keyNote, setKeyNote] = useState<string | null>(null);
+  /** A validation error keeps the typed code and takes focus, following the journey rule. */
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const copyKey = async () => {
     try {
@@ -179,17 +189,18 @@ function SetupCard({ secret, uri, expired, onExpired, onRestart, onCancel, onDon
           <span className="t3 small">Can’t scan? Enter this key instead:</span>
           <div className="tf-secret">
             <code className="mono" aria-label="Secret key">{groupSecret(secret)}</code>
-            <button type="button" className="ghost sm" disabled={expired} onClick={() => void copyKey()}>Copy</button>
+            <Button tone="secondary" small disabled={expired} onClick={() => void copyKey()}>Copy</Button>
           </div>
           {keyNote && <span className="t3 small" role="status">{keyNote}</span>}
           <span className="t3 small">This key works for 10 minutes.</span>
         </div>
       </div>
-      <div className="fld" style={{ maxWidth: "var(--sp-320)" }}>
+      {/* The same .field markup as the Field primitive, with the stable tf-code ids the screen has always used. */}
+      <div className="field tf-field">
         <label htmlFor="tf-code">2. Enter the 6-digit code from the app</label>
         <input
           id="tf-code"
-          className={error ? "field bad" : "field"}
+          className="input"
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={7}
@@ -200,11 +211,11 @@ function SetupCard({ secret, uri, expired, onExpired, onRestart, onCancel, onDon
           aria-describedby={error ? "tf-code-error" : undefined}
           onChange={(e) => setCode(e.target.value)}
         />
-        {error && <small id="tf-code-error" className="err" role="alert">{error}</small>}
+        {error && <p ref={errorRef} tabIndex={-1} id="tf-code-error" className="field-error" role="alert">{error}</p>}
       </div>
       <div className="tf-actions">
-        <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="btn" disabled={busy || expired || digits(code).length !== 6}>Turn on</button>
+        <Button onClick={onCancel}>Cancel</Button>
+        <Button type="submit" tone="primary" busy={busy} disabled={expired || digits(code).length !== 6}>Turn on</Button>
       </div>
     </form>
   );
@@ -239,16 +250,16 @@ function CodesCard({ codes, onDone }: { codes: string[]; onDone: () => void }) {
         ))}
       </ul>
       <div className="tf-actions" style={{ justifyContent: "flex-start" }}>
-        <button type="button" className="ghost" onClick={() => void copy()}>Copy</button>
-        <button type="button" className="ghost" onClick={() => void download()}>Download</button>
+        <Button tone="secondary" small onClick={() => void copy()}>Copy</Button>
+        <Button tone="secondary" small onClick={() => void download()}>Download</Button>
       </div>
       {note && <p className="t3 small" role="status">{note}</p>}
       <label className="small tf-saved">
-        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+        <input type="checkbox" className="check" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
         I saved them
       </label>
       <div className="tf-actions">
-        <button type="button" className="btn" disabled={!saved} onClick={onDone}>Done</button>
+        <Button tone="primary" disabled={!saved} onClick={onDone}>Done</Button>
       </div>
     </div>
   );
@@ -257,33 +268,35 @@ function CodesCard({ codes, onDone }: { codes: string[]; onDone: () => void }) {
 function TurnOffDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const auth = useAuth()!;
   const { run, prompt } = useReauth();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const submit = async () => {
-    setBusy(true);
-    setError(null);
     try {
       await run("To turn off two-factor", () => disableTotp(auth.services, auth.session!));
       onDone();
     } catch (e) {
-      if (e instanceof ReauthCancelled) onClose();
-      else if (e instanceof ApiFailure && e.code === "totp_not_enabled") onDone();
-      else {
-        setError(describeError(e));
-        setBusy(false);
+      if (e instanceof ReauthCancelled) {
+        onClose();
+        return;
       }
+      if (e instanceof ApiFailure && e.code === "totp_not_enabled") {
+        onDone();
+        return;
+      }
+      throw new Error(describeError(e), { cause: e });
     }
   };
-  if (prompt) return <>{prompt}</>;
   return (
-    <Modal label="Turn off two-factor" onClose={busy ? () => undefined : onClose}>
-      <b className="card-title">Turn off two-factor?</b>
-      <p className="t2">Signing in on a new device will only need your password. Your recovery codes stop working.</p>
-      {error && <p className="err" role="alert">{error}</p>}
-      <div className="dialog-actions">
-        <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => void submit()}>Turn off</button>
-      </div>
-    </Modal>
+    <>
+      <ConfirmDialog
+        className="portal-dialog"
+        title="Turn off two-factor?"
+        confirmLabel="Turn off"
+        cancelFocus
+        onClose={onClose}
+        onConfirm={submit}
+      >
+        <p>Signing in on a new device will only need your password. Your recovery codes stop working.</p>
+      </ConfirmDialog>
+      {prompt}
+    </>
   );
 }

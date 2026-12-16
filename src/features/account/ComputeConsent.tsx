@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { configuredEngine } from "../../lib/engine";
 import { MemoryOnlyGuard } from "./MemoryOnlyGuard";
 import { useAuth } from "../../state/account";
+import { Button } from "../../ui/primitives/controls";
 
 const environments = new Map([
   ["https://account.orbyn.dev", ["https://api.orbyn.dev", "https://compute.orbyn.dev/"]],
@@ -34,7 +35,7 @@ export function ComputeConsent({ replace = (url) => window.location.replace(url)
   const submitting = useRef(false);
   const request = computeRequest(new URL(window.location.href), configuredEngine());
   if (!request || window.top !== window || auth?.status !== "signedIn" || auth.session?.deviceState !== "trusted") {
-    return <main className="public-page"><p role="alert">This sign-in request is invalid. Start again from Orbyn Compute.</p></main>;
+    return <main className="public-page web-grant"><p role="alert">This sign-in request is invalid. Start again from Orbyn Compute.</p></main>;
   }
   const { redirect, state, challenge } = request;
   const { services, session } = auth;
@@ -59,16 +60,16 @@ export function ComputeConsent({ replace = (url) => window.location.replace(url)
     }
   }
   return (
-    <main className="public-page">
+    <main className="public-page web-grant">
       {auth.keysInMemory && <MemoryOnlyGuard />}
       <section className="authcard">
-        <h1 className="auth-title">Continue to Orbyn Compute?</h1>
+        <h1 className="auth-title" data-page-title>Continue to Orbyn Compute?</h1>
         <p>Signed in as {session.email}</p>
         <p className="t3">Allow {new URL(redirect).host} to view your fleet, queue and job status for up to 15 minutes. It cannot control machines, change jobs or access device keys.</p>
         {failed && <p role="alert" className="err">Could not authorize Compute. Try again or cancel.</p>}
-        <button type="button" className="btn" disabled={busy} onClick={() => void approve()}>Continue to Compute</button>
-        <button type="button" className="ghost" disabled={busy}
-          onClick={() => replace(redirect + "#" + new URLSearchParams({ error: "access_denied", state }))}>Cancel</button>
+        <Button tone="primary" disabled={busy} onClick={() => void approve()}>Continue to Compute</Button>
+        <Button disabled={busy}
+          onClick={() => replace(redirect + "#" + new URLSearchParams({ error: "access_denied", state }))}>Cancel</Button>
       </section>
     </main>
   );

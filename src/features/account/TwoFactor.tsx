@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
 import { confirmTotp, disableTotp, enrolTotp } from "../../state/services/flows";
@@ -7,7 +7,8 @@ import { saveFile } from "../../lib/saveFile";
 import { useUi } from "../../ui/ToastProvider";
 import { PAUSED_HINT, useDeletionPaused } from "../../state/deletionNotice";
 import { TOAST_BRIEF_MS } from "../../styles/tokens";
-import { Modal } from "../../ui/primitives/Modal";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { Button } from "../../ui/primitives/controls";
 import { describeError } from "./messages";
 import { QrCode } from "./QrCode";
 
@@ -18,9 +19,8 @@ export const digits = (value: string) => value.replace(/\D/g, "").slice(0, 6);
 export const recoveryFile = (codes: readonly string[]) =>
   `Orbyn recovery codes\n\nEach code works once, in place of a code from your authenticator app. Keep them somewhere safe.\n\n${codes.join("\n")}\n`;
 
-function CodesStep({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+function CodesStep({ codes, saved, onSaved }: { codes: string[]; saved: boolean; onSaved: (saved: boolean) => void }) {
   const ui = useUi();
-  const [saved, setSaved] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const copy = async () => {
     try {
@@ -40,25 +40,21 @@ function CodesStep({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   };
   return (
     <>
-      <b className="card-title">Save your recovery codes</b>
       <p className="t3 small">If you lose your authenticator app, each of these signs you in once. They are shown only now.</p>
-      <ul className="card mono" aria-label="Recovery codes" style={{ listStyle: "none", margin: 0, columns: 2, gap: "var(--sp-6)", padding: "var(--sp-10) var(--sp-14)" }}>
+      <ul className="card mono recovery-codes" aria-label="Recovery codes">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ul>
       <div className="dialog-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
-        <button type="button" className="ghost" onClick={() => void copy()}>Copy</button>
-        <button type="button" className="ghost" onClick={() => void download()}>Download .txt</button>
+        <Button onClick={() => void copy()}>Copy</Button>
+        <Button onClick={() => void download()}>Download .txt</Button>
       </div>
       {note && <p className="t3 small" role="status">{note}</p>}
-      <label className="small" style={{ display: "flex", gap: "var(--sp-8)", alignItems: "center" }}>
-        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
+      <label className="small save-check">
+        <input type="checkbox" className="check" checked={saved} onChange={(e) => onSaved(e.target.checked)} data-dialog-focus />
         I’ve saved these codes
       </label>
-      <div className="dialog-actions">
-        <button type="button" className="btn" disabled={!saved} onClick={onDone}>Done</button>
-      </div>
     </>
   );
 }
@@ -71,7 +67,13 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
+  const [saved, setSaved] = useState(false);
   const { run, prompt } = useReauth();
+  /** A validation error keeps the typed code and takes focus, following the journey rule. */
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const start = async () => {
     setBusy(true);
@@ -92,8 +94,8 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
     }
   };
 
-  const confirm = async (event: FormEvent) => {
-    event.preventDefault();
+  const confirm = async (event?: FormEvent) => {
+    event?.preventDefault();
     setBusy(true);
     setError(null);
     try {
@@ -107,43 +109,53 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
   };
 
   if (prompt) return <>{prompt}</>;
+  const step = codes ? "codes" : !started ? "intro" : "scan";
   return (
-    <Modal label="Turn on two-factor" onClose={codes ? () => undefined : onClose}>
+    <Dialog
+      key={step}
+      title={codes ? "Save your recovery codes" : !started ? "Turn on two-factor" : "Scan this with your authenticator app"}
+      onClose={codes ? () => undefined : onClose}
+      footer={
+        codes ? (
+          <Button tone="primary" disabled={!saved} onClick={onDone}>Done</Button>
+        ) : !started ? (
+          <>
+            <Button onClick={onClose}>Cancel</Button>
+            <Button tone="primary" busy={busy} disabled={busy} data-dialog-focus onClick={() => void start()}>Continue</Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={onClose}>Cancel</Button>
+            <Button tone="primary" busy={busy} disabled={busy || digits(code).length !== 6} onClick={() => void confirm()}>Turn on</Button>
+          </>
+        )
+      }
+    >
       {codes ? (
-        <CodesStep codes={codes} onDone={onDone} />
+        <CodesStep codes={codes} saved={saved} onSaved={setSaved} />
       ) : !started ? (
         <>
-          <b className="card-title">Turn on two-factor</b>
           <p className="t3 small">Signing in on a new device will ask for a six-digit code from an authenticator app, as well as your password. You’ll need an app such as Google Authenticator, 1Password or Authy.</p>
-          {error && <p className="err" role="alert">{error}</p>}
-          <div className="dialog-actions">
-            <button type="button" className="ghost" onClick={onClose}>Cancel</button>
-            <button type="button" className="btn" data-autofocus disabled={busy} onClick={() => void start()}>Continue</button>
-          </div>
+          {error && <p ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</p>}
         </>
       ) : (
         <form onSubmit={(e) => void confirm(e)} aria-label="Confirm two-factor">
-          <b className="card-title">Scan this with your authenticator app</b>
-          <div style={{ display: "flex", gap: "var(--sp-16)", alignItems: "flex-start", flexWrap: "wrap", margin: "var(--sp-10) 0" }}>
+          <div className="qr-pair">
             <QrCode value={enrolment!.uri} label="QR code for your authenticator app" />
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-6)", minWidth: 0 }}>
+            <div className="qr-key">
               <span className="t3 small">Or type this key into the app:</span>
-              <code className="mono" aria-label="Secret key" style={{ wordBreak: "break-all" }}>{groupSecret(enrolment!.secret)}</code>
+              <code className="mono secret-key" aria-label="Secret key">{groupSecret(enrolment!.secret)}</code>
               <span className="t3 small">It is shown only now.</span>
             </div>
           </div>
-          <div className="form" style={{ width: "auto" }}>
+          <div className="field">
             <label htmlFor="tf-code">Code from the app</label>
-            <input id="tf-code" className="field" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} data-autofocus />
+            <input id="tf-code" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} data-dialog-focus />
           </div>
-          {error && <p className="err" role="alert">{error}</p>}
-          <div className="dialog-actions">
-            <button type="button" className="ghost" onClick={onClose}>Cancel</button>
-            <button type="submit" className="btn" disabled={busy || digits(code).length !== 6}>Turn on</button>
-          </div>
+          {error && <p ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</p>}
         </form>
       )}
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -152,6 +164,10 @@ function DisableDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { run, prompt } = useReauth();
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const submit = async () => {
     setBusy(true);
@@ -173,15 +189,19 @@ function DisableDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
 
   if (prompt) return <>{prompt}</>;
   return (
-    <Modal label="Turn off two-factor" onClose={onClose}>
-      <b className="card-title">Turn off two-factor?</b>
+    <Dialog
+      title="Turn off two-factor?"
+      onClose={onClose}
+      footer={
+        <>
+          <Button data-dialog-focus onClick={onClose}>Cancel</Button>
+          <Button tone="primary" busy={busy} disabled={busy} onClick={() => void submit()}>Turn off</Button>
+        </>
+      }
+    >
       <p className="t3 small">New devices will sign in with just your password. This device proves it’s yours, so you don’t need a code. Your recovery codes stop working.</p>
-      {error && <p className="err" role="alert">{error}</p>}
-      <div className="dialog-actions">
-        <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => void submit()}>Turn off</button>
-      </div>
-    </Modal>
+      {error && <p ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</p>}
+    </Dialog>
   );
 }
 
@@ -217,12 +237,12 @@ export function TwoFactorRow() {
   };
   return (
     <>
-      <div className="kv" style={{ height: "var(--sp-44)", borderTop: "var(--bw) solid var(--line)" }}>
-        <span>Two-factor</span>
-        <b className="ctl">
-          <span className="t3">{on === null ? "…" : on ? "On" : "Off"}</span>
-          <button type="button" className="ghost" disabled={on === null || paused} title={paused ? PAUSED_HINT : undefined} onClick={() => setDialog(on ? "off" : "on")}>{on ? "Turn off…" : "Turn on…"}</button>
-        </b>
+      <div className="kv" style={{ height: "var(--sp-44)", borderTop: "var(--bw) solid var(--color-border)" }}>
+          <span>Two-factor</span>
+          <b className="ctl">
+            <span className="t3">{on === null ? "…" : on ? "On" : "Off"}</span>
+            <Button small disabled={on === null || paused} title={paused ? PAUSED_HINT : undefined} onClick={() => setDialog(on ? "off" : "on")}>{on ? "Turn off…" : "Turn on…"}</Button>
+          </b>
       </div>
       {dialog === "on" && <EnrolDialog onClose={() => setDialog(null)} onDone={done} />}
       {dialog === "off" && <DisableDialog onClose={() => setDialog(null)} onDone={done} />}

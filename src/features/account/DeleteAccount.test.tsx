@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiFailure } from "../../core/account/errors";
@@ -49,7 +49,25 @@ describe("the Delete account row and its dialog", () => {
     expect(screen.getByText("Delete account")).toBeInTheDocument();
     expect(screen.getByText("Deletes your Orbyn account and its data in every Orbyn app, after 7 days.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Delete account…" }));
-    expect(await screen.findByRole("dialog", { name: "Delete your Orbyn account" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Delete your Orbyn account?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Delete your Orbyn account?" })).toBeInTheDocument();
+  });
+
+  it("Cancel in the dialog returns focus to the control that opened it", async () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+    // jsdom has no layout: give connected elements an offsetParent so the dialog's real focus-return path runs.
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
+    try {
+      render(<DeleteAccountRow />);
+      const trigger = screen.getByRole("button", { name: "Delete account…" });
+      await userEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog", { name: "Delete your Orbyn account?" });
+      await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetParent", original);
+      else delete (HTMLElement.prototype as unknown as { offsetParent?: unknown }).offsetParent;
+    }
   });
 
   it("on a browser that isn't trusted, deletion can't start: it says where it can, and Approve this browser opens the approval screens", async () => {
@@ -67,7 +85,7 @@ describe("the Delete account row and its dialog", () => {
     currentDevice.mockRejectedValueOnce(new Error("offline"));
     render(<DeleteAccountRow />);
     await userEvent.click(screen.getByRole("button", { name: "Delete account…" }));
-    const dialog = await screen.findByRole("dialog", { name: "Delete your Orbyn account" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete your Orbyn account?" });
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Orbyn couldn’t check whether two-factor is on for your account, so it can’t ask for the right code. Nothing was deleted.");
     expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Cancel", "Try again"]);
     expect(within(dialog).queryByRole("button", { name: "Delete account" })).toBeNull(); // never a dialog with no code field
@@ -137,7 +155,10 @@ describe("the second factor in the dialog (a wrong one, busy, and after success)
     const { dialog, field } = await openWithTotp();
     await userEvent.type(field, "482913");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
-    expect(await within(dialog).findByText("That code isn’t right. Use the current code from your authenticator app.")).toBeInTheDocument();
+    const wrong = await within(dialog).findByText("That code isn’t right. Use the current code from your authenticator app.");
+    expect(wrong).toBeInTheDocument();
+    // The journey rule: a validation error keeps the input and takes focus.
+    expect(wrong).toHaveFocus();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveValue("482913");
     expect(within(dialog).getByRole("button", { name: "Delete account" })).toBeEnabled();

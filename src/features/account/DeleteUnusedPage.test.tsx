@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -105,12 +105,21 @@ describe("the Start over link", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("puts focus on the new heading when the link is answered", async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { invite_released: true }));
+    render(<DeleteUnusedPage />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Delete this empty account?" })).toHaveFocus());
+    await press();
+    const heading = await screen.findByRole("heading", { name: "Account deleted" });
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
   it("Cancel comes first and the red Delete this account last", () => {
     render(<DeleteUnusedPage />);
     const card = screen.getByRole("group", { name: "Delete this empty account?" });
     const actions = [...card.querySelectorAll("a, button")].map((e) => e.textContent);
     expect(actions).toEqual(["Cancel", "Delete this account"]);
-    expect(screen.getByRole("button", { name: "Delete this account" })).toHaveClass("danger");
+    expect(screen.getByRole("button", { name: "Delete this account" })).toHaveClass("btn", "btn-danger");
   });
 
   it("a 429 is a neutral card (clock, Too many tries, Wait a while, then try again.) with nothing to press, not 'Orbyn didn’t answer'", async () => {

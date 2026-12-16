@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
 import { BusyButton } from "../../ui/primitives/BusyButton";
+import { Button } from "../../ui/primitives/controls";
 
 /** The four bars and the line under them: "Step 1 of 4 · Invite code" (Planner Designs p-signup-invite-default and the sign-up frames). */
 export function StepBar({ step, label }: { step: 1 | 2 | 3 | 4; label: string }) {
@@ -60,14 +61,14 @@ export function InviteStep({ onAccepted, go }: { onAccepted: (invite: string) =>
   return (
     <form className="authcard invite step-card" onSubmit={(e) => void submit(e)} aria-label="Sign up with an invite" noValidate>
       <StepBar step={1} label="Invite code" />
-      <h1 className="auth-title">Orbyn is invite-only for now</h1>
+      <h1 className="auth-title" data-page-title>Orbyn is invite-only for now</h1>
       {phase === "limited" && <div className="banner warn" role="alert"><Icon name="clock" small />{LIMITED}</div>}
       {phase === "network" && <div className="banner warn" role="alert"><Icon name="alert" small />{NETWORK}</div>}
-      <div className="form" style={{ width: "auto" }}>
+      <div className="field">
         <label htmlFor="su-invite">Invite code</label>
         <input
           id="su-invite"
-          className={refused ? "field mono-code err" : "field mono-code"}
+          className="input mono-code"
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
@@ -82,24 +83,22 @@ export function InviteStep({ onAccepted, go }: { onAccepted: (invite: string) =>
           }}
           autoFocus
         />
-        {refused && <small id="su-invite-error" role="alert" className="err">{INVITE_REFUSED}</small>}
+        {refused && <small id="su-invite-error" role="alert" className="field-error">{INVITE_REFUSED}</small>}
       </div>
       <span className="t3 small">Paste it with or without dashes.</span>
       <BusyButton
         type="submit"
-        className="btn lg"
+        className="btn btn-primary lg"
         busy={phase === "checking"}
         disabled={!complete || phase === "limited"}
         idle={phase === "network" ? "Try again" : "Continue"}
         working="Checking…"
       />
       <span className="t3 small">
-        Already have an account? <button type="button" className="link-btn" onClick={() => go("signin")}>Sign in</button>
+        Already have an account? <Button tone="quiet" small onClick={() => go("signin")}>Sign in</Button>
       </span>
       {auth.overlay && (
-        <button type="button" className="link-btn quiet-link" onClick={auth.closeAuth}>
-          Back to account
-        </button>
+        <Button tone="quiet" small onClick={auth.closeAuth}>Back to account</Button>
       )}
     </form>
   );

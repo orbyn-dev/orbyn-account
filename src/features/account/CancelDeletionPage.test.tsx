@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
@@ -47,6 +47,15 @@ describe("the cancel link from the deletion email", () => {
     expect(JSON.parse(init.body as string)).toEqual({ token: TOKEN });
     expect(init.referrerPolicy).toBe("no-referrer");
     expect(init.credentials).toBe("omit");
+  });
+
+  it("puts focus on the new heading when the state changes", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    render(<CancelDeletionPage />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Cancel account deletion?" })).toHaveFocus());
+    await press();
+    const heading = await screen.findByRole("heading", { name: "Deletion cancelled" });
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 
   it("a double press posts once, while the first is still out", async () => {

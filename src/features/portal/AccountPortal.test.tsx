@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -106,6 +106,35 @@ describe("the Orbyn Account portal", () => {
     await open("/delete-account");
     expect(await screen.findByRole("heading", { name: "Delete account" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete account…" })).toBeInTheDocument();
+  });
+
+  it("shows the signed-in account in the portal sidebar", async () => {
+    await open("/protection");
+    const aside = await screen.findByRole("complementary", { name: "Account" });
+    expect(within(aside).getByText(SAM.email)).toBeVisible();
+    expect(within(aside).getByText("Orbyn account")).toBeVisible();
+  });
+
+  it("Escape closes the sign-out dialog without signing out and returns focus to the Sign out button", async () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+    // jsdom has no layout: give connected elements an offsetParent so the dialog's real focus-return path runs.
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
+    try {
+      const services = await open("/protection");
+      // Let the route's heading focus run before the click, so the dialog captures the button as its opener.
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Protection" })).toHaveFocus());
+      const trigger = await screen.findByRole("button", { name: "Sign out" });
+      await userEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog", { name: "Sign out of this browser?" });
+      expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(services.tokens.getSession()).not.toBeNull();
+      await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetParent", original);
+      else delete (HTMLElement.prototype as unknown as { offsetParent?: unknown }).offsetParent;
+    }
   });
 
   it("Sign out asks for confirmation and signs this device out", async () => {

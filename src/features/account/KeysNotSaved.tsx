@@ -3,7 +3,8 @@ import type { Device } from "../../generated/Device";
 import { useAuth } from "../../state/account";
 import { BusyButton } from "../../ui/primitives/BusyButton";
 import { Icon } from "../../ui/primitives/Icon";
-import { Modal } from "../../ui/primitives/Modal";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { Button } from "../../ui/primitives/controls";
 import { motionMs } from "../../styles/tokens";
 import { useApprover } from "../../state/useApprover";
 import { DIGITS_MISMATCH } from "../../state/services/pairing";
@@ -89,9 +90,9 @@ function ApprovalSteps({ device, onClose, onApproved }: { device: Device; onClos
           </div>
         )}
         <span className="pv-end">
-          <button type="button" className="ghost" data-autofocus onClick={stopped ? onClose : cancel}>Cancel</button>
-          {state.phase === "compare" && !declined && <button type="button" className="btn" onClick={() => void controller.confirm()}>They match</button>}
-          {stopped && <button type="button" className="btn" onClick={startAgain}>Start again</button>}
+          <Button data-dialog-focus onClick={stopped ? onClose : cancel}>Cancel</Button>
+          {state.phase === "compare" && !declined && <Button tone="primary" onClick={() => void controller.confirm()}>They match</Button>}
+          {stopped && <Button tone="primary" onClick={startAgain}>Start again</Button>}
         </span>
       </div>
     </>
@@ -133,8 +134,7 @@ function ApproveFromTab({ onClose, onApproved }: { onClose: () => void; onApprov
   const newest = [...waiting].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const selected = choice ?? newest?.id ?? null;
   return (
-    <Modal label={choosing ? "Which device is it?" : "Approve another device"} onClose={onClose} className="approve-dialog">
-      <b className="card-title">{choosing ? "Which device is it?" : "Approve another device"}</b>
+    <Dialog title={choosing ? "Which device is it?" : "Approve another device"} onClose={onClose}>
       {device ? (
         <>
           <ApprovalSteps device={device} onClose={onClose} onApproved={onApproved} />
@@ -156,8 +156,8 @@ function ApproveFromTab({ onClose, onApproved }: { onClose: () => void; onApprov
           </div>
           <div className="pv-waitrow">
             <span className="pv-end">
-              <button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button>
-              <button type="button" className="btn" onClick={() => setDevice(waiting.find((d) => d.id === selected) ?? null)}>Continue</button>
+              <Button data-dialog-focus onClick={onClose}>Cancel</Button>
+              <Button tone="primary" onClick={() => setDevice(waiting.find((d) => d.id === selected) ?? null)}>Continue</Button>
             </span>
           </div>
         </>
@@ -170,11 +170,11 @@ function ApproveFromTab({ onClose, onApproved }: { onClose: () => void; onApprov
           </ol>
           <div className="pv-waitrow">
             <Waiting />
-            <span className="pv-end"><button type="button" className="ghost" data-autofocus onClick={onClose}>Cancel</button></span>
+            <span className="pv-end"><Button data-dialog-focus onClick={onClose}>Cancel</Button></span>
           </div>
         </>
       )}
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -225,32 +225,31 @@ export function KeysNotSaved() {
       <div className="public">
         <div className="authcard keys-card" role="status" aria-label="Keys approved">
           <span className="pv-ok"><Icon name="check2" size={22} /></span>
-          <h2 className="keys-title">Your keys are on {approvedOn} now.</h2>
+          <h2 className="keys-title" data-page-title>Your keys are on {approvedOn} now.</h2>
           <span className="t2">This browser still can’t keep them, so you’ll sign in again here next time.</span>
           <div className="pv-stack">
-            <button type="button" className="btn lg" onClick={auth.acceptMemoryOnly}>Continue</button>
-            <button type="button" className="ghost lg" onClick={() => void auth.signOut()}>Sign out of this browser</button>
+            <Button tone="primary" className="lg" onClick={auth.acceptMemoryOnly}>Continue</Button>
+            <Button className="lg" onClick={() => void auth.signOut()}>Sign out of this browser</Button>
           </div>
         </div>
       </div>
     );
   }
   const approve = (
-    <button type="button" className={failed ? "btn lg" : "ghost lg"} onClick={() => setApproving(true)}>
-      <Icon name="laptop" small />
+    <Button tone={failed ? "primary" : "secondary"} className="lg" icon={<Icon name="laptop" small />} onClick={() => setApproving(true)}>
       Approve another device from this tab
-    </button>
+    </Button>
   );
   return (
     <div className="public">
       <div className="authcard keys-card" role="alert" aria-label="Account created, keys not saved">
         <span className="pv-red"><Icon name="alert" size={22} /></span>
-        <h2 className="keys-title">Your account is ready, but this browser couldn’t save its keys</h2>
+        <h2 className="keys-title" data-page-title>Your account is ready, but this browser couldn’t save its keys</h2>
         <span className="t2">Your keys exist only in this tab right now. Keep it open until they’re saved.</span>
         <span className="t3 pv-text">This usually happens in a private window, or when the browser blocks or is out of site storage.</span>
         <div className="pv-stack">
           {failed && approve}
-          <BusyButton className={failed ? "ghost lg" : "btn lg"} busy={busy} idle="Try saving again" working="Saving…" onClick={() => void retry()} />
+          <BusyButton className={failed ? "btn btn-secondary lg" : "btn btn-primary lg"} busy={busy} idle="Try saving again" working="Saving…" onClick={() => void retry()} />
           {!failed && approve}
         </div>
         {failed && <small className="err" role="alert">Still couldn’t save. This browser may not allow it. Approve another device from this tab instead.</small>}

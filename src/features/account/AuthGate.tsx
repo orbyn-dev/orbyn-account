@@ -10,6 +10,7 @@ import { DeletionBanner, DeletionWatcher } from "./DeletionBanner";
 import { KeysNotSaved } from "./KeysNotSaved";
 import { PendingScreen } from "./PendingScreen";
 import { CryptoProblem } from "./CryptoProblem";
+import { Button } from "../../ui/primitives/controls";
 
 /**
  * A trusted device can be asked to pair again (another device no longer trusts it). The server
@@ -101,12 +102,12 @@ function useIncomingApproval() {
 /** A passive notice: it joins nothing and sends nothing until the person agrees. */
 function RepairNotice({ onApprove, onDismiss }: { onApprove: () => void; onDismiss: () => void }) {
   return (
-    <aside className="card" role="status" aria-label="Approval request" style={{ position: "fixed", top: "var(--sp-12)", right: "var(--sp-12)", zIndex: 60, maxWidth: "var(--sp-320)", gap: "var(--sp-8)" }}>
+    <aside className="card repair-notice" role="status" aria-label="Approval request">
       <b style={{ fontWeight: "var(--fw-medium)" }}>Another device wants to connect encrypted data</b>
       <span className="t3 small">Continue only if you started this request. Compare the 6 digits on both devices.</span>
       <div className="dialog-actions">
-        <button type="button" className="ghost" onClick={onDismiss}>Dismiss</button>
-        <button type="button" className="btn" onClick={onApprove}>Connect encrypted data</button>
+        <Button onClick={onDismiss}>Dismiss</Button>
+        <Button tone="primary" onClick={onApprove}>Connect encrypted data</Button>
       </div>
     </aside>
   );
@@ -143,11 +144,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (auth.status === "loading") return (
     <main className="public-page"><div className="authcard">
       {auth.bootstrapProblem ? <>
-        <h1>Connection interrupted</h1>
+        <h1 data-page-title>Connection interrupted</h1>
         <p role="alert">{auth.bootstrapProblem}</p>
-        <button type="button" className="btn" onClick={auth.retryBootstrap}>Retry</button>
+        <Button tone="primary" onClick={auth.retryBootstrap}>Retry</Button>
       </> : <>
-        <h1>Checking this browser…</h1>
+        <h1 data-page-title>Checking this browser…</h1>
         <progress aria-label="Checking session" />
         <CryptoProblem />
       </>}
@@ -158,7 +159,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (auth.status === "landing") {
     return (
       <>
-        {auth.problem && <p className="err" role="alert" style={{ position: "fixed", top: "var(--sp-8)", left: "var(--sp-16)", right: "var(--sp-16)", zIndex: 60 }}>{auth.problem}</p>}
+        {auth.problem && <p className="err auth-problem" role="alert">{auth.problem}</p>}
         {auth.services.tokens.wasDenied() && <p className="journey-denied" role="status">This browser’s access ended. Sign in again to request access.</p>}
         <AuthScreens start={leaveTo} />
       </>

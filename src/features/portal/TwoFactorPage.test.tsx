@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
@@ -67,7 +67,10 @@ describe("Two-factor sign-in on the account portal (/protection/two-factor)", ()
     await userEvent.type(field, "000000");
     expect(submit).toBeEnabled();
     await userEvent.click(submit);
-    expect(await screen.findByText("That code isn’t right. Check the time on your device and try again.")).toBeInTheDocument();
+    const wrong = await screen.findByText("That code isn’t right. Check the time on your device and try again.");
+    expect(wrong).toBeInTheDocument();
+    // The journey rule: a validation error keeps the input and takes focus.
+    expect(wrong).toHaveFocus();
     expect(field).toHaveValue("000000");
   });
 
@@ -100,16 +103,38 @@ describe("Two-factor sign-in on the account portal (/protection/two-factor)", ()
     await userEvent.click(done);
     expect(await screen.findByText("On · authenticator app")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
-    const dialog = screen.getByRole("dialog", { name: "Turn off two-factor" });
+    const dialog = screen.getByRole("dialog", { name: "Turn off two-factor?" });
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(within(dialog).getByText("Signing in on a new device will only need your password. Your recovery codes stop working.")).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(engine.accounts.get(SAM.email)!.totp?.enabled).toBe(true);
   });
 
+  it("Escape closes the turn-off dialog, leaves two-factor on, and returns focus to Turn off", async () => {
+    await open({ twoFactor: true });
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+    // jsdom has no layout: give connected elements an offsetParent so the dialog's real focus-return path runs.
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
+    try {
+      // Let the route's heading focus run before the click, so the dialog captures the button as its opener.
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Two-factor sign-in" })).toHaveFocus());
+      const trigger = await screen.findByRole("button", { name: "Turn off" });
+      await userEvent.click(trigger);
+      const dialog = screen.getByRole("dialog", { name: "Turn off two-factor?" });
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(engine.accounts.get(SAM.email)!.totp?.enabled).toBe(true);
+      await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetParent", original);
+      else delete (HTMLElement.prototype as unknown as { offsetParent?: unknown }).offsetParent;
+    }
+  });
+
   it("Turn off with an old sign-in asks Confirm it’s you first, and turns it off after the password", async () => {
     await open({ twoFactor: true, aged: true });
     await userEvent.click(await screen.findByRole("button", { name: "Turn off" }));
-    await userEvent.click(within(screen.getByRole("dialog", { name: "Turn off two-factor" })).getByRole("button", { name: "Turn off" }));
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Turn off two-factor?" })).getByRole("button", { name: "Turn off" }));
     const ask = await screen.findByRole("dialog", { name: "Confirm it’s you" });
     expect(within(ask).getByText("To turn off two-factor")).toBeInTheDocument();
     expect(engine.accounts.get(SAM.email)!.totp?.enabled).toBe(true);

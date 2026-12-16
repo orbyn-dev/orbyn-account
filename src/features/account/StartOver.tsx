@@ -3,6 +3,7 @@ import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
 import { BusyButton } from "../../ui/primitives/BusyButton";
 import { Icon } from "../../ui/primitives/Icon";
+import { Button } from "../../ui/primitives/controls";
 import { describeError } from "./messages";
 
 const SUPPORT = "hello@orbyn.dev";
@@ -59,26 +60,26 @@ export function StartOver({ email, onBackToSignIn }: { email: string; onBackToSi
     return (
       <div className="authcard keys-card" role="alert" aria-label="Your account was created, but this browser can’t keep its keys">
         <span className="pv-red"><Icon name="alert" size={22} /></span>
-        <h1 className="keys-title">Your account was created, but this browser can’t keep its keys</h1>
+        <h1 className="keys-title" data-page-title>Your account was created, but this browser can’t keep its keys</h1>
         <span className="t2">{email} now has an Orbyn account, but its keys couldn’t be held in this browser, so you can’t use it here.</span>
         <span className="t3 pv-text">Nothing is stored in the account yet, so nothing is lost. You can delete this empty account and sign up again.</span>
         {error && <span className="err" role="alert">{error}</span>}
         <div className="pv-stack">
-          <BusyButton className="btn lg" busy={busy} idle="Start over" working="Sending…" onClick={() => void send()} />
+          <BusyButton className="btn btn-primary lg" busy={busy} idle="Start over" working="Sending…" onClick={() => void send()} />
           <span className="t3 small pv-helper">If this account can be deleted this way, we’ll email {email} a link. It only works because the account is empty.</span>
         </div>
         <span className="t3 small">
           Something else wrong? Email <a className="link" href={`mailto:${SUPPORT}`}>{SUPPORT}</a>{" "}
-          <button
-            type="button"
-            className="link-btn small"
+          <Button
+            tone="quiet"
+            small
+            icon={<Icon name="copy" small />}
             onClick={() => {
               void navigator.clipboard?.writeText(SUPPORT).then(() => setCopied(true), () => undefined);
             }}
           >
-            <Icon name="copy" small />
             {copied ? "Copied" : "Copy address"}
-          </button>
+          </Button>
         </span>
       </div>
     );
@@ -87,7 +88,7 @@ export function StartOver({ email, onBackToSignIn }: { email: string; onBackToSi
   const seconds = `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`;
   return (
     <div className="authcard" role="group" aria-label="Check your email">
-      <h1 className="auth-title">Check your email</h1>
+      <h1 className="auth-title" data-page-title>Check your email</h1>
       <p className="t3">If this account can be deleted this way, we’ve sent a link to {email}. It works once and expires in 24 hours.</p>
       {stopped && (
         <div className="banner warn" role="status">
@@ -101,10 +102,10 @@ export function StartOver({ email, onBackToSignIn }: { email: string; onBackToSi
       ) : wait > 0 ? (
         <span className="t3 small">Send a new link in {seconds}</span>
       ) : (
-        <button type="button" className="link-btn small" disabled={busy} onClick={() => void send()}>Send a new link</button>
+        <Button tone="quiet" small disabled={busy} onClick={() => void send()}>Send a new link</Button>
       )}
       <span className="t3 small">
-        <button type="button" className="link-btn quiet-link" onClick={onBackToSignIn}>Back to sign in</button>
+        <Button tone="quiet" small onClick={onBackToSignIn}>Back to sign in</Button>
       </span>
     </div>
   );
