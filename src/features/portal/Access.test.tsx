@@ -51,6 +51,8 @@ it("Escape closes the grant dialog without revoking and returns focus to the Rev
     Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
     try {
     render(<App auth={a.services} />);
+    // Let the route's heading focus run before the click, so the dialog captures the button as its opener.
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Linked apps" })).toHaveFocus());
     const trigger = await screen.findByRole("button", { name: "Review access" });
     await userEvent.click(trigger);
     const dialog = await screen.findByRole("dialog");

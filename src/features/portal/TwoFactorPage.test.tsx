@@ -116,6 +116,8 @@ describe("Two-factor sign-in on the account portal (/protection/two-factor)", ()
     // jsdom has no layout: give connected elements an offsetParent so the dialog's real focus-return path runs.
     Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
     try {
+      // Let the route's heading focus run before the click, so the dialog captures the button as its opener.
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Two-factor sign-in" })).toHaveFocus());
       const trigger = await screen.findByRole("button", { name: "Turn off" });
       await userEvent.click(trigger);
       const dialog = screen.getByRole("dialog", { name: "Turn off two-factor?" });

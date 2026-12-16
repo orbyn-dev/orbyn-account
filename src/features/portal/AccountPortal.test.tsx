@@ -121,6 +121,8 @@ describe("the Orbyn Account portal", () => {
     Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
     try {
       const services = await open("/protection");
+      // Let the route's heading focus run before the click, so the dialog captures the button as its opener.
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Protection" })).toHaveFocus());
       const trigger = await screen.findByRole("button", { name: "Sign out" });
       await userEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "Sign out of this browser?" });
