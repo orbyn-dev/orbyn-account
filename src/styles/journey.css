@@ -22,24 +22,6 @@
   padding: 4px 10px;
   border-radius: 20px;
 }
-/* Legacy bare controls only (a .ghost, or a .btn with no btn-* tone). Button/LinkButton tones
-   (btn-primary, btn-small, …) keep the native geometry from app.css: 32/28 px, 30 px footer rows. */
-.account-journey .ghost, .account-journey .btn:not([class*="btn-"]) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 14px;
-  height: auto;
-  min-height: 40px;
-  border-radius: 10px;
-  max-width: 100%;
-  white-space: normal;
-  font-size: 14px;
-  font-weight: 500;
-}
-.account-journey .ghost { border: 1px solid var(--color-borderStrong); background: transparent; color: var(--color-text); }
-.account-journey .ghost:hover { background: var(--color-sunken); }
 .account-journey .public-page {
   display: flex;
   flex-direction: column;
@@ -70,7 +52,7 @@
 .account-journey .public-actions { margin-top: 10px; }
 .account-journey .auth-links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-4) var(--sp-6); }
 .account-journey .auth-links > span { margin-right: var(--sp-2); }
-.account-journey :is(.journey-main,.public-page) h1 {
+.account-journey .public-page h1 {
   color: var(--color-text);
   font-size: 26px;
   font-weight: 500;
@@ -118,9 +100,8 @@
 .account-journey .save-check { display: flex; gap: var(--sp-8); align-items: center; }
 .account-journey .code-input { text-align: center; letter-spacing: var(--ls-code, .12em); text-transform: uppercase; }
 /* The Compute consent frame: actions grow to fill a narrow card rather than clip. */
-.account-journey .web-grant :is(.btn, .ghost) { justify-content: center; min-height: 36px; height: auto; padding: 8px 12px; white-space: normal; text-align: center; }
+.account-journey .web-grant .btn { justify-content: center; min-height: 36px; height: auto; padding: 8px 12px; white-space: normal; text-align: center; }
 @media (prefers-reduced-motion: reduce) {.account-journey .btn:active:not(:disabled) { transform: none; }
 .account-journey .dialog, .account-journey .dialog::backdrop { transition: none; }
-.account-journey .collapsible-panel { transition: none; }
 .account-journey .field-error { transition: none; }
 }

@@ -1,12 +1,4 @@
-import { Icon } from "./Icon";
-import {
-  useId,
-  useState,
-  type AnchorHTMLAttributes,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-  type Ref,
-} from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
 export type ButtonTone = "primary" | "secondary" | "quiet" | "danger";
 
@@ -18,6 +10,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
 }
 
+/** The native button classes: `btn` plus its tone and size modifiers (the CSS lives in app.css). */
 const buttonClass = (tone: ButtonTone, small?: boolean, extra?: string) =>
   ["btn", `btn-${tone}`, small ? "btn-small" : "", extra ?? ""].filter(Boolean).join(" ");
 
@@ -51,6 +44,7 @@ interface LinkButtonProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   icon?: ReactNode;
 }
 
+/** The Button look on a plain link, for the isolated public pages that render before the router exists. */
 export function LinkButton({ tone = "secondary", small, icon, children, className, ...rest }: LinkButtonProps) {
   return (
     <a {...rest} className={buttonClass(tone, small, className)}>
@@ -78,67 +72,5 @@ export function IconButton({ label, pressed, title, children, className, ...rest
     >
       {children}
     </button>
-  );
-}
-
-interface FieldProps {
-  label: string;
-  hint?: ReactNode;
-  error?: string | null;
-  children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => ReactNode;
-}
-
-export function Field({ label, hint, error, children }: FieldProps) {
-  const id = useId();
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const describedBy =
-    [hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ") || undefined;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
-      {hint ? (
-        <p id={hintId} className="field-hint">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} className="field-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-export type PillTone = "neutral" | "accent" | "warn" | "danger" | "info";
-
-export function Pill({ tone = "neutral", children, title }: { tone?: PillTone; children: ReactNode; title?: string }) {
-  return (
-    <span className={`pill pill-${tone}`} title={title}>
-      {children}
-    </span>
-  );
-}
-
-export function CopyCommand({ command, label }: { command: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (
-    <div className="command">
-      <code>{command}</code>
-      <IconButton label={copied ? "Copied" : label} onClick={() => void copy()}>
-        {copied ? <Icon name="check" /> : <Icon name="copy" />}
-      </IconButton>
-    </div>
   );
 }

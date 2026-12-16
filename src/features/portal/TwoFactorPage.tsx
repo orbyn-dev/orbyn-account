@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { Icon } from "../../ui/primitives/Icon";
 import { BusyButton } from "../../ui/primitives/BusyButton";
@@ -29,6 +29,10 @@ export function TwoFactorPage() {
   const [phase, setPhase] = useState<Phase>({ step: "loading" });
   const [turningOff, setTurningOff] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const startErrorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (startError) startErrorRef.current?.focus();
+  }, [startError]);
 
   const read = useCallback(
     () =>
@@ -69,7 +73,7 @@ export function TwoFactorPage() {
           </div>
         )}
         {phase.step === "off" && startError && (
-          <p className="err" role="alert">{startError}</p>
+          <p ref={startErrorRef} tabIndex={-1} className="err" role="alert">{startError}</p>
         )}
         {phase.step === "setup" && (
           <SetupCard
@@ -132,6 +136,11 @@ function SetupCard({ secret, uri, expired, onExpired, onRestart, onCancel, onDon
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [keyNote, setKeyNote] = useState<string | null>(null);
+  /** A validation error keeps the typed code and takes focus, following the journey rule. */
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const copyKey = async () => {
     try {
@@ -202,7 +211,7 @@ function SetupCard({ secret, uri, expired, onExpired, onRestart, onCancel, onDon
           aria-describedby={error ? "tf-code-error" : undefined}
           onChange={(e) => setCode(e.target.value)}
         />
-        {error && <p id="tf-code-error" className="field-error" role="alert">{error}</p>}
+        {error && <p ref={errorRef} tabIndex={-1} id="tf-code-error" className="field-error" role="alert">{error}</p>}
       </div>
       <div className="tf-actions">
         <Button onClick={onCancel}>Cancel</Button>

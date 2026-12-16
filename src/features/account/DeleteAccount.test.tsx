@@ -155,7 +155,10 @@ describe("the second factor in the dialog (a wrong one, busy, and after success)
     const { dialog, field } = await openWithTotp();
     await userEvent.type(field, "482913");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete account" }));
-    expect(await within(dialog).findByText("That code isn’t right. Use the current code from your authenticator app.")).toBeInTheDocument();
+    const wrong = await within(dialog).findByText("That code isn’t right. Use the current code from your authenticator app.");
+    expect(wrong).toBeInTheDocument();
+    // The journey rule: a validation error keeps the input and takes focus.
+    expect(wrong).toHaveFocus();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(field).toHaveValue("482913");
     expect(within(dialog).getByRole("button", { name: "Delete account" })).toBeEnabled();

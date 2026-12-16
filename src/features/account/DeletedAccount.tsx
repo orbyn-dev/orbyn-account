@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { DeletedAccount } from "../../data/account/deletedAccount";
 import { deletionDay } from "../../state/deletionNotice";
 import type { AuthServices } from "../../state/services/auth";
@@ -6,6 +6,7 @@ import { forgetProtectionNotice } from "../../state/protectionNotice";
 import { Icon } from "../../ui/primitives/Icon";
 import { Button } from "../../ui/primitives/controls";
 import { fileSize } from "../../lib/fileSize";
+import { useHeadingFocus } from "./useHeadingFocus";
 export { fileSize };
 
 async function forgetDeviceOf(services: AuthServices, accountId: string): Promise<void> {
@@ -21,6 +22,9 @@ async function forgetDeviceOf(services: AuthServices, accountId: string): Promis
  */
 export function DeletedAccountScreen({ account, services, onLeave }: { account: DeletedAccount; services: AuthServices; onLeave: (to: "signup" | "signin") => void }) {
   const day = deletionDay(account.deletedAt);
+  const main = useRef<HTMLElement>(null);
+  // The deletion succeeded: move focus to the new heading so it is announced.
+  useHeadingFocus(main, account.accountId);
 
   useEffect(() => {
     forgetProtectionNotice(account.accountId);
@@ -28,7 +32,7 @@ export function DeletedAccountScreen({ account, services, onLeave }: { account: 
   }, [services, account.accountId]);
 
   return (
-    <main className="public-page" id="content" tabIndex={-1}>
+    <main ref={main} className="public-page" id="content" tabIndex={-1}>
       <div className="authcard keys-card" role="status" aria-label="Account deleted">
         <span className="pv-ok"><Icon name="check2" size={22} /></span>
         <h1 className="keys-title" data-page-title>This account was deleted</h1>

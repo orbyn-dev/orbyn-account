@@ -1,6 +1,5 @@
 /* Portal shell and page styles (U3). Loaded after app.css and journey.css so the portal can override shared
    journey rules; dead legacy app.css rules were pruned in U5. */
-
 /* ── Shell: the Account Designs app frame — a 224 px sidebar beside the sheet ───────────────── */
 .account-journey:has(.portal-shell) { background: var(--color-sidebar); }
 .portal-shell {
@@ -15,7 +14,6 @@
 .portal-id-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
 .portal-id-text b { font-size: var(--fs-13); font-weight: var(--fw-medium); color: var(--color-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .portal-id-text small { font-size: var(--fs-11-5); color: var(--color-muted); }
-
 .portal-nav { display: flex; flex-direction: column; gap: var(--sp-1); flex: 1; min-height: 0; }
 .portal-nav-row {
   display: flex; align-items: center; gap: var(--sp-10); width: 100%; min-height: var(--sp-30);
@@ -28,7 +26,6 @@
 .portal-nav-row.on { background: var(--color-selected); color: var(--color-text); }
 .portal-nav-row .ic { width: var(--sp-16); height: var(--sp-16); }
 .portal-nav-end { margin-top: auto; padding-top: var(--sp-6); border-top: var(--bw) solid var(--color-border); }
-
 .portal-main {
   display: flex; flex-direction: column; min-width: 0; min-height: 0;
   background: var(--color-surface);
@@ -36,13 +33,11 @@
   border-top: var(--bw) solid var(--color-border);
   border-radius: var(--r-12) 0 0 0;
 }
-
 /* ── Pages: the `.ph` header + `.pad` column native to the account frames ───────────────────── */
 .portal-page { display: flex; flex-direction: column; }
 .portal-pad { max-width: var(--sp-760); }
 /* The route change focuses the page h1 for assistive tech; it is not a control, so no ring is drawn. */
-.portal-main h1:focus,
-.portal-main h1:focus-visible { outline: none; }
+.portal-main h1:focus, .portal-main h1:focus-visible { outline: none; }
 /* Section heads use the frame's `.bh` line; the heading stays a real h2 for the page outline. */
 .portal-page .bh h2 { margin: 0; font-size: var(--fs-13); font-weight: var(--fw-medium); color: var(--color-text); }
 /* The frames draw one rule between rows: top on each row, bottom only on the last. */
@@ -56,23 +51,19 @@
 .portal-hint .ic { margin-top: var(--sp-1); }
 .portal-page .input { height: var(--sp-40); }
 .tf-field { max-width: var(--sp-320); }
-
 /* U5: the earlier button/dialog geometry bridge was removed once U4 scoped journey.css; the native
    app.css Button and dialog primitives now own those sizes app-wide. */
-
-@media (max-width: 767px) {
-  .portal-shell { display: block; min-height: 0; }
-  .portal-side { padding: var(--sp-8) var(--sp-12); border-bottom: var(--bw) solid var(--color-border); }
-  .portal-id { display: none; }
-  .portal-nav { flex-direction: row; flex-wrap: wrap; gap: var(--sp-4); }
-  .portal-nav-row { width: auto; min-height: var(--sp-36); padding: 0 var(--sp-10); }
-  .portal-nav-end { margin-top: 0; margin-left: auto; padding-top: 0; border-top: 0; }
-  .portal-main { border: 0; border-radius: 0; }
-  .portal-pad { max-width: none; }
+@media (max-width: 767px) {.portal-shell { display: flex; flex-direction: column; min-height: calc(100dvh - 65px); }
+.portal-main { flex: 1; }
+.portal-side { padding: var(--sp-8) var(--sp-12); border-bottom: var(--bw) solid var(--color-border); }
+.portal-id { display: none; }
+.portal-nav { flex-direction: row; flex-wrap: wrap; gap: var(--sp-4); }
+.portal-nav-row { width: auto; min-height: var(--sp-36); padding: 0 var(--sp-10); }
+.portal-nav-end { margin-top: 0; margin-left: auto; padding-top: 0; border-top: 0; }
+.portal-main { border: 0; border-radius: 0; }
+.portal-pad { max-width: none; }
 }
-
-@media (pointer: coarse) {
-  .portal-nav-row { min-height: var(--sp-44); }
-  .portal-page .btn, .portal-dialog .btn { min-height: var(--sp-44); }
-  .portal-page .btn-small, .portal-dialog .btn-small { min-height: var(--sp-36); }
+@media (pointer: coarse) {.portal-nav-row { min-height: var(--sp-44); }
+.portal-page .btn, .portal-dialog .btn { min-height: var(--sp-44); }
+.portal-page .btn-small, .portal-dialog .btn-small { min-height: var(--sp-36); }
 }

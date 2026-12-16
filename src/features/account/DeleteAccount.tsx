@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { useNow } from "../../state/clock";
 import { useAuth } from "../../state/account";
@@ -49,6 +49,11 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>("form");
   /** When the deletion was scheduled for, once it is. */
   const [scheduled, setScheduled] = useState<string | null>(null);
+  /** A validation error keeps the typed code and takes focus, following the journey rule. */
+  const errorRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
   const { cancel, busy: cancelling } = useCancelDeletion();
 
   useEffect(() => {
@@ -176,7 +181,7 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
         footer={
           <>
             <Button data-dialog-focus onClick={onClose}>Cancel</Button>
-            <Button onClick={() => { setTotpError(false); setAttempt((n) => n + 1); }}>Try again</Button>
+            <Button tone="primary" onClick={() => { setTotpError(false); setAttempt((n) => n + 1); }}>Try again</Button>
           </>
         }
       >
@@ -223,13 +228,13 @@ function DeleteDialog({ onClose }: { onClose: () => void }) {
               aria-invalid={error ? true : undefined}
               aria-describedby="del-hint"
             />
-            {error ? <span id="del-hint" className="field-error" role="alert">{error}</span> : <span id="del-hint" className="field-hint">{recovery ? "Each recovery code works once." : "From your authenticator app."}</span>}
+            {error ? <span ref={errorRef} tabIndex={-1} id="del-hint" className="field-error" role="alert">{error}</span> : <span id="del-hint" className="field-hint">{recovery ? "Each recovery code works once." : "From your authenticator app."}</span>}
             <Button tone="quiet" small onClick={() => { setRecovery(!recovery); setFactor(""); setError(null); }}>
               {recovery ? "Use your authenticator code instead" : "Use a recovery code"}
             </Button>
           </div>
         )}
-        {totp !== true && error && <span className="err" role="alert">{error}</span>}
+        {totp !== true && error && <span ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</span>}
       </form>
     </Dialog>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TOAST_MS, TOAST_UNDO_MS, useToasts, type ToastState } from "../ToastProvider";
 import { focusRow } from "../../lib/focus";
 import { Icon } from "./Icon";
+import { Button } from "./controls";
 
 /**
  * The one toast of the app (Planner Designs v54 p-toast-states, p-toast-phone): a card that follows the theme, with an icon, the text and an
@@ -47,10 +48,11 @@ function ToastBody({ toast, dismissToast }: { toast: ToastState; dismissToast: (
         <span className="toast-text">{toast.message}</span>
       )}
       {toast.undo && (
-        <button
+        <Button
           ref={undo}
-          type="button"
-          className="ghost sm toast-action"
+          tone="quiet"
+          small
+          className="toast-action"
           onClick={() => {
             toast.undo?.();
             dismiss();
@@ -58,19 +60,20 @@ function ToastBody({ toast, dismissToast }: { toast: ToastState; dismissToast: (
           }}
         >
           Undo
-        </button>
+        </Button>
       )}
       {toast.secondary && (
-        <button
-          type="button"
-          className="ghost sm toast-action"
+        <Button
+          tone="quiet"
+          small
+          className="toast-action"
           onClick={() => {
             toast.secondary?.run();
             dismiss();
           }}
         >
           {toast.secondary.label}
-        </button>
+        </Button>
       )}
     </div>
   );

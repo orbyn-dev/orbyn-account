@@ -41,20 +41,29 @@ it("shows staging and moves heading focus without claiming key receipt", async (
   expect(screen.queryByText(/Sync ready/)).toBeNull();
 });
 
-it("Escape closes the grant dialog without revoking and returns focus to the page heading", async () => {
+it("Escape closes the grant dialog without revoking and returns focus to the Review access button", async () => {
   window.history.replaceState(null, "", "/apps");
   const { a } = await createRig();
   vi.spyOn(a.services.api, "accountAccess").mockResolvedValue({ grants: [grant], sessions: [] });
   const revoke = vi.spyOn(a.services.api, "revokeGrant").mockResolvedValue();
-  render(<App auth={a.services} />);
-  await userEvent.click(await screen.findByRole("button", { name: "Review access" }));
-  const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
-  expect(within(dialog).getByText(grant.origin)).toBeVisible();
-  fireEvent(dialog, new Event("cancel", { cancelable: true }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(revoke).not.toHaveBeenCalled();
-  await waitFor(() => expect(screen.getByRole("heading", { name: "Linked apps" })).toHaveFocus());
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetParent");
+    // jsdom has no layout: give connected elements an offsetParent so the dialog's real focus-return path runs.
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", { configurable: true, get(this: HTMLElement) { return this.isConnected ? document.body : null; } });
+    try {
+    render(<App auth={a.services} />);
+    const trigger = await screen.findByRole("button", { name: "Review access" });
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(within(dialog).getByText(grant.origin)).toBeVisible();
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(revoke).not.toHaveBeenCalled();
+    await waitFor(() => expect(trigger).toHaveFocus());
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetParent", original);
+      else delete (HTMLElement.prototype as unknown as { offsetParent?: unknown }).offsetParent;
+    }
 });
 
 it("revokes only the selected grant and reloads access from Engine", async () => {

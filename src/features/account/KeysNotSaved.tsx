@@ -134,7 +134,7 @@ function ApproveFromTab({ onClose, onApproved }: { onClose: () => void; onApprov
   const newest = [...waiting].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const selected = choice ?? newest?.id ?? null;
   return (
-    <Dialog title={choosing ? "Which device is it?" : "Approve another device"} onClose={onClose} className="approve-dialog">
+    <Dialog title={choosing ? "Which device is it?" : "Approve another device"} onClose={onClose}>
       {device ? (
         <>
           <ApprovalSteps device={device} onClose={onClose} onApproved={onApproved} />
@@ -249,7 +249,7 @@ export function KeysNotSaved() {
         <span className="t3 pv-text">This usually happens in a private window, or when the browser blocks or is out of site storage.</span>
         <div className="pv-stack">
           {failed && approve}
-          <BusyButton className={failed ? "btn lg" : "btn btn-primary lg"} busy={busy} idle="Try saving again" working="Saving…" onClick={() => void retry()} />
+          <BusyButton className={failed ? "btn btn-secondary lg" : "btn btn-primary lg"} busy={busy} idle="Try saving again" working="Saving…" onClick={() => void retry()} />
           {!failed && approve}
         </div>
         {failed && <small className="err" role="alert">Still couldn’t save. This browser may not allow it. Approve another device from this tab instead.</small>}

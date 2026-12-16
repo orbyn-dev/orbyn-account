@@ -249,9 +249,10 @@ describe("contrast in every theme (WCAG 2.1)", () => {
       const surface = parseColor(found.get("--color-surface") ?? "");
       const failures: string[] = [];
       for (const [fgName, bgName, min] of PAIRS) {
-        const fg = parseColor(found.get(fgName) ?? "");
         const bgRaw = parseColor(found.get(bgName) ?? "");
         const bg = bgName === "--color-warnSoft" ? over(bgRaw, surface) : bgRaw;
+        // Text colours are translucent ink: compare the rendered (composited) colour, not the raw alpha value.
+        const fg = over(parseColor(found.get(fgName) ?? ""), bg);
         const ratio = contrast(fg, bg);
         if (ratio < min) {
           failures.push(`${fgName} on ${bgName}: ${ratio.toFixed(2)}:1`);

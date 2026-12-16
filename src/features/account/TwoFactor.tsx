@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiFailure } from "../../core/account/errors";
 import { useAuth } from "../../state/account";
 import { confirmTotp, disableTotp, enrolTotp } from "../../state/services/flows";
@@ -69,6 +69,11 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
   const [started, setStarted] = useState(false);
   const [saved, setSaved] = useState(false);
   const { run, prompt } = useReauth();
+  /** A validation error keeps the typed code and takes focus, following the journey rule. */
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const start = async () => {
     setBusy(true);
@@ -131,7 +136,7 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
       ) : !started ? (
         <>
           <p className="t3 small">Signing in on a new device will ask for a six-digit code from an authenticator app, as well as your password. You’ll need an app such as Google Authenticator, 1Password or Authy.</p>
-          {error && <p className="err" role="alert">{error}</p>}
+          {error && <p ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</p>}
         </>
       ) : (
         <form onSubmit={(e) => void confirm(e)} aria-label="Confirm two-factor">
@@ -147,7 +152,7 @@ function EnrolDialog({ onClose, onDone }: { onClose: () => void; onDone: () => v
             <label htmlFor="tf-code">Code from the app</label>
             <input id="tf-code" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456" value={code} onChange={(e) => setCode(e.target.value)} data-dialog-focus />
           </div>
-          {error && <p className="err" role="alert">{error}</p>}
+          {error && <p ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</p>}
         </form>
       )}
     </Dialog>
@@ -159,6 +164,10 @@ function DisableDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { run, prompt } = useReauth();
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const submit = async () => {
     setBusy(true);
@@ -186,12 +195,12 @@ function DisableDialog({ onClose, onDone }: { onClose: () => void; onDone: () =>
       footer={
         <>
           <Button data-dialog-focus onClick={onClose}>Cancel</Button>
-          <Button tone="danger" busy={busy} disabled={busy} onClick={() => void submit()}>Turn off</Button>
+          <Button tone="primary" busy={busy} disabled={busy} onClick={() => void submit()}>Turn off</Button>
         </>
       }
     >
       <p className="t3 small">New devices will sign in with just your password. This device proves it’s yours, so you don’t need a code. Your recovery codes stop working.</p>
-      {error && <p className="err" role="alert">{error}</p>}
+      {error && <p ref={errorRef} tabIndex={-1} className="err" role="alert">{error}</p>}
     </Dialog>
   );
 }
