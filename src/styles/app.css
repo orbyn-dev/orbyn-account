@@ -38,6 +38,8 @@ button { cursor: pointer; }
 .side .primary { display: flex; flex-direction: column; gap: var(--sp-1); flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
 .side .nav, .side .search { flex: none; display: flex; align-items: center; gap: var(--sp-12); width: 100%; height: var(--sp-36); padding: 0 var(--sp-10); border: 0; border-radius: var(--r-6); white-space: nowrap; overflow: hidden; font-size: var(--fs-13); color: var(--color-textSoft); }
 .side .ic, .side .ic.sm { width: var(--sp-18); height: var(--sp-18); }
+.side :is(.side-label, .search > span, .search > kbd) { opacity: 0; transition: opacity var(--m-fast) var(--m-out); }
+.side[data-expanded="true"] :is(.side-label, .search > span, .search > kbd) { opacity: 1; }
 .side .nav[data-badge="true"] { position: relative; }
 .side[data-expanded="false"] .nav[data-badge="true"]::after { content: ""; position: absolute; top: var(--sp-4); right: var(--sp-4); width: var(--sp-6); height: var(--sp-6); border-radius: var(--r-round); background: var(--color-muted); }
 .side[data-expanded="false"] .nav[data-badge="true"]:has(.amber)::after { background: var(--color-warn); }

@@ -68,6 +68,15 @@
 .account-journey .public-page .input { min-height: 40px; min-width: 0; }
 .account-journey .public-actions, .account-journey .dialog-actions { flex-wrap: wrap; }
 .account-journey .public-actions { margin-top: 10px; }
+.account-journey :is(.journey-main,.public-page) h1 {
+  color: var(--color-text);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -.035em;
+  white-space: normal;
+  outline: none;
+}
 .account-journey h2:not(.dialog-head h2) { font-size: 15px; font-weight: 500; margin-top: 14px; }
 .account-journey p:not(.err,[role="alert"]) { color: var(--color-textSoft); line-height: 1.55; }
 .account-journey .code { font: 500 28px var(--font-mono); letter-spacing: .12em; text-align: center; }
